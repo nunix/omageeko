@@ -1,9 +1,9 @@
-# omageeko: port of omarchy-pkgs/pkgbuilds/omasnap (1.25.0-1)
+# omageeko: port of omarchy-pkgs/pkgbuilds/omasnap (1.26.3-1)
 %global debug_package %{nil}
 %define __builder ninja
 
 Name:           omasnap
-Version:        1.25.0
+Version:        1.26.3
 Release:        1.omageeko%{?dist}
 Summary:        Native Wayland screenshot and annotation overlay for Hyprland
 License:        MIT AND OFL-1.1
@@ -35,7 +35,7 @@ annotation overlay. Omarchy's screenshot command (Print key) runs it.
 %autosetup -p1
 
 %build
-%cmake -DCMAKE_BUILD_TYPE=Release
+%cmake -DCMAKE_BUILD_TYPE=Release -DOMASNAP_VERSION=%{version}
 %cmake_build
 
 %install
@@ -46,3 +46,4 @@ annotation overlay. Omarchy's screenshot command (Print key) runs it.
 %{_bindir}/omasnap
 %{_datadir}/licenses/omasnap/
 %{_datadir}/applications/omasnap.desktop
+%{_datadir}/icons/hicolor/scalable/apps/omasnap.svg
