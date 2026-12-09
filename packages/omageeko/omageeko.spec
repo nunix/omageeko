@@ -210,14 +210,20 @@ apply_theme_media() {
       [[ -f $f ]] || continue
       install -m644 "$f" "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/$media/"
     done
-    # Re-encode Level 6.0 streams to 5.1: libopenh264 (TW ffmpeg/mpv's only
-    # H.264 decoder) rejects them outright ("intro decode failed" in owe);
-    # the builder's Packman ffmpeg has the native decoder to re-encode with.
+    # Re-encode streams libopenh264 cannot decode to 5.1 within its limits:
+    # Level 6.0, or a frame over Level 5.1's 36456 macroblocks (some streams
+    # signal 5.1 yet exceed it). TW ffmpeg/mpv's only H.264 decoder is
+    # libopenh264 ("intro decode failed" in owe); the builder's Packman
+    # ffmpeg has the native decoder to re-encode with.
     for f in "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/$media/"*.mp4; do
       [[ -f $f ]] || continue
       level=$(ffprobe -v error -select_streams v:0 -show_entries stream=level -of csv=p=0 "$f" 2>/dev/null || true)
-      if [[ $level =~ ^[0-9]+$ ]] && (( level > 51 )); then
-        ffmpeg -y -v error -i "$f" -c:v libx264 -profile:v high -level 5.1 -pix_fmt yuv420p -preset medium -crf 17 -an "${f%.mp4}.tmp.mp4" && mv -f "${f%.mp4}.tmp.mp4" "$f"
+      w=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 "$f" 2>/dev/null || true)
+      h=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$f" 2>/dev/null || true)
+      mbs=0
+      [[ $w =~ ^[0-9]+$ && $h =~ ^[0-9]+$ ]] && mbs=$(( (w + 15) / 16 * ((h + 15) / 16) ))
+      if [[ $level =~ ^[0-9]+$ ]] && (( level > 51 || mbs > 36456 )); then
+        ffmpeg -y -v error -i "$f" -vf "scale=3840:2160:force_original_aspect_ratio=decrease:force_divisible_by=2" -c:v libx264 -profile:v high -level 5.1 -pix_fmt yuv420p -preset medium -crf 17 -an "${f%.mp4}.tmp.mp4" </dev/null && mv -f "${f%.mp4}.tmp.mp4" "$f"
       fi
     done
   done
