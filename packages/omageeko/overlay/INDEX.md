@@ -114,7 +114,7 @@ Enabled on first use by `omarchy-pkg-add` for `@repo:<alias>:<rpm>` map targets:
 
 | Change | Why |
 |---|---|
-| Theme media comes from the 4.6 split packages (`omarchy-themes-backgrounds`/`-intros`/`-loops`, Source1-3; `%install` replaces `themes/*/backgrounds` wholesale) | Upstream 4.6 moved stills, intros and live loops out of the omarchy tarball; shipping the 2026.12 media on the pinned tree gives the new intros (Gruvbox, Kanagawa, Lupine, Solitude) and loops now. The new Anduril BlueChip theme (upstream >= 4.6 only) ships its theme files from `overlay/share/themes/anduril-bluechip` and gets the same media. |
+| Theme media comes from the 4.6 split packages (`omarchy-themes-backgrounds`/`-intros`/`-loops`, Source1-3; `%install` replaces `themes/*/backgrounds` wholesale and re-encodes Level 6.0 intros/loops to 5.1) | Upstream 4.6 moved stills, intros and live loops out of the omarchy tarball; shipping the 2026.12 media on the pinned tree gives the new intros (Gruvbox, Kanagawa, Lupine, Solitude) and loops now. The new Anduril BlueChip theme (upstream >= 4.6 only) ships its theme files from `overlay/share/themes/anduril-bluechip` and gets the same media. Level 6.0 streams (9 intros, 6 loops) can never decode through libopenh264 — TW ffmpeg/mpv's only H.264 decoder stops at 5.1 — so the builder's Packman ffmpeg re-encodes just those to 5.1 |
 
 ## Path changes
 

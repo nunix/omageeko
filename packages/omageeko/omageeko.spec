@@ -34,6 +34,10 @@ BuildRequires:  patch
 BuildRequires:  python3
 # make-icon-font.py: the omageeko bar/menu icon font
 BuildRequires:  python3dist(fonttools)
+# %install re-encodes Level 6.0 intros/loops to 5.1 (libopenh264's limit);
+# the builder's ffmpeg must have the native decoder (Packman, see layer 00
+# builder Containerfile)
+BuildRequires:  ffmpeg
 Requires:       %{name}-settings = %{version}-%{release}
 Requires:       hyprland
 Requires:       quickshell
@@ -205,6 +209,16 @@ apply_theme_media() {
     for f in theme-media/$media/$theme/*.mp4; do
       [[ -f $f ]] || continue
       install -m644 "$f" "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/$media/"
+    done
+    # Re-encode Level 6.0 streams to 5.1: libopenh264 (TW ffmpeg/mpv's only
+    # H.264 decoder) rejects them outright ("intro decode failed" in owe);
+    # the builder's Packman ffmpeg has the native decoder to re-encode with.
+    for f in "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/$media/"*.mp4; do
+      [[ -f $f ]] || continue
+      level=$(ffprobe -v error -select_streams v:0 -show_entries stream=level -of csv=p=0 "$f" 2>/dev/null || true)
+      if [[ $level =~ ^[0-9]+$ ]] && (( level > 51 )); then
+        ffmpeg -y -v error -i "$f" -c:v libx264 -profile:v high -level 5.1 -pix_fmt yuv420p -preset medium -crf 17 -an "${f%.mp4}.tmp.mp4" && mv -f "${f%.mp4}.tmp.mp4" "$f"
+      fi
     done
   done
 }
