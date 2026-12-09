@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# omarchy:summary=Reload opencode configuration (used by the Omarchy theme switching).
+# omageeko: killall (psmisc) is not installed on MicroOS (and not guaranteed
+# on Tumbleweed); pkill -x matches the exact comm name the same way. The
+# pgrep guard keeps exit status success when opencode is absent, which
+# theme-set's retint batch relies on (a 127 here logged a retint failure).
+
+if pgrep -x opencode >/dev/null; then
+  pkill -x -SIGUSR2 opencode
+fi

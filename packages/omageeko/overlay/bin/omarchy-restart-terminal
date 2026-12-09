@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# omarchy:summary=Reload supported terminal emulators after config changes
+# omageeko: killall (psmisc) is not installed on MicroOS (and not guaranteed
+# on Tumbleweed); pkill -x matches the exact comm name the same way. The
+# pgrep guard keeps exit status success when the process is absent, which
+# theme-set's retint batch relies on (a 127 here logged a retint failure).
+
+if [[ -f ~/.config/alacritty/alacritty.toml ]]; then
+  touch ~/.config/alacritty/alacritty.toml
+fi
+
+if pgrep -x kitty >/dev/null; then
+  pkill -x -SIGUSR1 kitty >/dev/null
+fi
+
+if pgrep -x ghostty >/dev/null; then
+  pkill -x -SIGUSR2 ghostty
+fi
