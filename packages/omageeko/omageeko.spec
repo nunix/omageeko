@@ -17,6 +17,16 @@ Summary:        Omarchy desktop (quattro) on openSUSE Tumbleweed
 License:        MIT
 URL:            https://github.com/omacom/omarchy
 Source0:        %{url}/archive/%{commit}.tar.gz#/omarchy-%{commit}.tar.gz
+# Omarchy 4.6 split theme media out of the omarchy tarball into these packages
+# (omarchy-pkgs/pkgbuilds/omarchy-themes-{backgrounds,intros,loops}); %install
+# replaces themes/*/backgrounds with them, so intros and live loops work on
+# the pinned tree already. Checksums are pinned in the PKGBUILDs upstream.
+%global themes_backgrounds_ver 2026.12.01
+%global themes_intros_ver      2026.12.03
+%global themes_loops_ver       2026.11.30
+Source1:        https://github.com/omacom/omarchy-themes-backgrounds/archive/refs/tags/v%{themes_backgrounds_ver}.tar.gz#/omarchy-themes-backgrounds-%{themes_backgrounds_ver}.tar.gz
+Source2:        https://github.com/omacom/omarchy-themes-intros/archive/refs/tags/v%{themes_intros_ver}.tar.gz#/omarchy-themes-intros-%{themes_intros_ver}.tar.gz
+Source3:        https://github.com/omacom/omarchy-themes-loops/archive/refs/tags/v%{themes_loops_ver}.tar.gz#/omarchy-themes-loops-%{themes_loops_ver}.tar.gz
 BuildArch:      noarch
 BuildRequires:  ImageMagick
 BuildRequires:  sudo
@@ -125,6 +135,11 @@ patch. Layer 08 enables the services.
 
 %prep
 %setup -q -n omarchy-%{commit}
+# Theme media split packages (Source1-3), unpacked for %install
+mkdir -p theme-media/backgrounds theme-media/intros theme-media/loops
+tar xzf %{SOURCE1} -C theme-media/backgrounds --strip-components=1
+tar xzf %{SOURCE2} -C theme-media/intros --strip-components=1
+tar xzf %{SOURCE3} -C theme-media/loops --strip-components=1
 for p in %{_sourcedir}/patches/*.patch; do
   patch -p1 --fuzz=0 --no-backup-if-mismatch -i "$p"
 done
@@ -175,6 +190,26 @@ for bin in bin/*; do
   ln -s %{_bindir}/$base %{buildroot}%{_datadir}/omarchy/bin/$base
 done
 cp -a install themes migrations shell %{buildroot}%{_datadir}/omarchy/
+# Replace each theme's media with the 4.6 split packages wholesale: upstream
+# renamed some stills/intros (e.g. Nord), so copying over the pinned tree's
+# backgrounds would duplicate them and break intro stem matching. Themes that
+# only exist upstream >= 4.6 (Anduril BlueChip) have no theme files in the
+# pinned tree and are skipped until the full 4.6 bump.
+for theme_dir in themes/*/; do
+  theme=$(basename "$theme_dir")
+  [[ -d theme-media/backgrounds/$theme ]] || continue
+  rm -rf "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds"
+  install -d "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds"
+  cp -a "theme-media/backgrounds/$theme/." "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/"
+  for media in intros loops; do
+    [[ -d theme-media/$media/$theme ]] || continue
+    install -d "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/$media"
+    for f in theme-media/$media/$theme/*.mp4; do
+      [[ -f $f ]] || continue
+      install -m644 "$f" "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/$media/"
+    done
+  done
+done
 install -m644 version %{buildroot}%{_datadir}/omarchy/version
 install -d %{buildroot}%{_sysconfdir}/skel/.local/state/omarchy/migrations
 for migration in migrations/*.sh; do

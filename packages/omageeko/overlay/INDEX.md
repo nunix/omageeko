@@ -108,6 +108,12 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 Enabled on first use by `omarchy-pkg-add` for `@repo:<alias>:<rpm>` map targets: mise, google-chrome, microsoft-edge, vscode, brave, 1password, nordvpn, cursor, sublime-text.
 
 
+## Packaging (`omageeko.spec`)
+
+| Change | Why |
+|---|---|
+| Theme media comes from the 4.6 split packages (`omarchy-themes-backgrounds`/`-intros`/`-loops`, Source1-3; `%install` replaces `themes/*/backgrounds` wholesale) | Upstream 4.6 moved stills, intros and live loops out of the omarchy tarball; shipping the 2026.12 media on the pinned tree gives the new intros (Gruvbox, Kanagawa, Lupine, Solitude) and loops now. Anduril BlueChip media is skipped until the full 4.6 bump brings its theme files. |
+
 ## Path changes
 
 | Upstream path | omageeko path | Why |
