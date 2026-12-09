@@ -192,12 +192,10 @@ done
 cp -a install themes migrations shell %{buildroot}%{_datadir}/omarchy/
 # Replace each theme's media with the 4.6 split packages wholesale: upstream
 # renamed some stills/intros (e.g. Nord), so copying over the pinned tree's
-# backgrounds would duplicate them and break intro stem matching. Themes that
-# only exist upstream >= 4.6 (Anduril BlueChip) have no theme files in the
-# pinned tree and are skipped until the full 4.6 bump.
-for theme_dir in themes/*/; do
-  theme=$(basename "$theme_dir")
-  [[ -d theme-media/backgrounds/$theme ]] || continue
+# backgrounds would duplicate them and break intro stem matching.
+apply_theme_media() {
+  theme=$1
+  [[ -d theme-media/backgrounds/$theme ]] || return 0
   rm -rf "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds"
   install -d "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds"
   cp -a "theme-media/backgrounds/$theme/." "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/"
@@ -209,7 +207,17 @@ for theme_dir in themes/*/; do
       install -m644 "$f" "%{buildroot}%{_datadir}/omarchy/themes/$theme/backgrounds/$media/"
     done
   done
+}
+for theme_dir in themes/*/; do
+  apply_theme_media "$(basename "$theme_dir")"
 done
+# Anduril BlueChip only exists upstream >= 4.6: its theme files ship in the
+# overlay (overlay/share/themes/anduril-bluechip) and get the same media here.
+if [[ ! -d themes/anduril-bluechip && -d %{_sourcedir}/overlay/share/themes/anduril-bluechip ]]; then
+  install -d "%{buildroot}%{_datadir}/omarchy/themes/anduril-bluechip"
+  cp -a %{_sourcedir}/overlay/share/themes/anduril-bluechip/. "%{buildroot}%{_datadir}/omarchy/themes/anduril-bluechip/"
+  apply_theme_media anduril-bluechip
+fi
 install -m644 version %{buildroot}%{_datadir}/omarchy/version
 install -d %{buildroot}%{_sysconfdir}/skel/.local/state/omarchy/migrations
 for migration in migrations/*.sh; do

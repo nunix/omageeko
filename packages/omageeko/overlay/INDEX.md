@@ -77,6 +77,7 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 | `/usr/share/fonts/omageeko/omageeko.ttf` (omageeko-settings) | one-glyph icon font built at build time by `make-icon-font.py` from `overlay/share/branding/omageeko-icon.txt` (Omarchy's logo with a G as the inner square); U+E900 with Omarchy's font metrics |
 | skel `branding/about.txt` (fastfetch/About logo) | the omageeko mark (`overlay/share/branding/omageeko-icon.txt`, same grid as the bar glyph); upstream's is kept at `/usr/share/omageeko/omarchy-about.txt`, layer 04 swaps the user's copy while it is the stock one |
 | `/usr/share/omarchy/icon.png`, `pixmaps/omarchy.png`, hicolor 256 `omarchy.png` | the omageeko mark rendered from the same grid at build time, openSUSE green (#73ba25) on transparent |
+| `/usr/share/omarchy/themes/anduril-bluechip/` (`overlay/share/themes/anduril-bluechip/`: colors.toml, preview.png, hardware) | Anduril BlueChip is new in upstream 4.6, so the pinned 4.5 tarball has no theme files for it; `%install` lays these down (only while the pinned tree lacks the theme) and applies the 4.6 split media like every other theme |
 | `/usr/share/omarchy/logo.txt` and skel `branding/screensaver.txt` | omageeko wordmark (Omarchy's block font; O/M/A glyphs reused) replaces the Omarchy logo; the original is kept at `/usr/share/omageeko/omarchy-logo.txt` |
 | `/usr/bin/omageeko-monitor-wake-kick` + user unit (omageeko-hardware) | re-wake monitors listed in `~/.config/omageeko/monitor-wake-kick` with a DPMS cycle when they reconnect after deep standby (Odyssey G9 quirk) |
 | `/usr/bin/omageeko-box` | apps from Omarchy's Arch repo in the `omageeko-arch` distrobox (`@box:` map targets) |
@@ -112,7 +113,7 @@ Enabled on first use by `omarchy-pkg-add` for `@repo:<alias>:<rpm>` map targets:
 
 | Change | Why |
 |---|---|
-| Theme media comes from the 4.6 split packages (`omarchy-themes-backgrounds`/`-intros`/`-loops`, Source1-3; `%install` replaces `themes/*/backgrounds` wholesale) | Upstream 4.6 moved stills, intros and live loops out of the omarchy tarball; shipping the 2026.12 media on the pinned tree gives the new intros (Gruvbox, Kanagawa, Lupine, Solitude) and loops now. Anduril BlueChip media is skipped until the full 4.6 bump brings its theme files. |
+| Theme media comes from the 4.6 split packages (`omarchy-themes-backgrounds`/`-intros`/`-loops`, Source1-3; `%install` replaces `themes/*/backgrounds` wholesale) | Upstream 4.6 moved stills, intros and live loops out of the omarchy tarball; shipping the 2026.12 media on the pinned tree gives the new intros (Gruvbox, Kanagawa, Lupine, Solitude) and loops now. The new Anduril BlueChip theme (upstream >= 4.6 only) ships its theme files from `overlay/share/themes/anduril-bluechip` and gets the same media. |
 
 ## Path changes
 
