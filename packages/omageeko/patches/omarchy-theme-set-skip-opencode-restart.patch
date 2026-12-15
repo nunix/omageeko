@@ -1,0 +1,12 @@
+--- a/bin/omarchy-theme-set	2026-12-15 15:59:26.951916655 +0100
++++ b/bin/omarchy-theme-set	2026-12-15 15:59:26.965897183 +0100
+@@ -533,7 +533,8 @@
+   omarchy-theme-set-foot
+   omarchy-theme-set-tmux
+   omarchy-restart-btop
+-  omarchy-restart-opencode
++  # No omarchy-restart-opencode: SIGUSR2 aborts a running TUI reply and kills
++  # headless opencode (serve/run have no handler) (#8002, omacom/omarchy#8004).
+   omarchy-restart-helix
+   omarchy-theme-set-hunk
+ )

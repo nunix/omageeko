@@ -1,11 +1,17 @@
 #!/bin/bash
 
-# omarchy:summary=Reload opencode configuration (used by the Omarchy theme switching).
-# omageeko: killall (psmisc) is not installed on MicroOS (and not guaranteed
-# on Tumbleweed); pkill -x matches the exact comm name the same way. The
-# pgrep guard keeps exit status success when opencode is absent, which
-# theme-set's retint batch relies on (a 127 here logged a retint failure).
+# omarchy:summary=Reload opencode configuration.
+# omageeko: only signal processes that catch SIGUSR2 (bit 0x800 of SigCgt).
+# Plain `opencode run` and `opencode serve` have no handler, so the default
+# disposition would kill them outright (upstream omacom/omarchy#8004, open
+# and not in 4.6's quattro as of 2026-12-15). pgrep -x matches exact comm
+# without psmisc's killall, which is absent on MicroOS and not guaranteed
+# on Tumbleweed; iterating no processes exits 0, which theme-set's retint
+# batch relies on (absence must stay success).
 
-if pgrep -x opencode >/dev/null; then
-  pkill -x -SIGUSR2 opencode
-fi
+for pid in $(pgrep -x opencode); do
+  caught=$(awk '/^SigCgt:/ { print $2 }' "/proc/$pid/status" 2>/dev/null)
+  if [[ -n $caught ]] && (( 0x$caught & 0x800 )); then
+    kill -USR2 "$pid" 2>/dev/null
+  fi
+done

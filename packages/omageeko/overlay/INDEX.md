@@ -40,7 +40,7 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 | omarchy-hyprland-window-equalize-splits (new) | reset the workspace's dwindle splits to even halves, recursively, from window geometry (Hyprland 0.56 `splitratio` only takes a delta); bound to Super+\\ in the host bindings |
 | omarchy-snapshot | create: snapper (all configs), no inline `cleanup` (left to snapper-cleanup.timer; inline it waited on btrfs quotas). restore: guides through the systemd-boot snapshot entry, then `snapper rollback` |
 | omageeko-session-restore (new, omageeko-session) | session restore (`docs/session-restore.md`): `save` records app windows (class, launcher, workspace, monitor identity + connector) to `~/.local/state/omageeko/session.json`; `restore` relaunches and moves each new window onto its workspace via Hyprland's event socket: own workspace when the monitor fingerprint matches, else the same number on the main monitor. Browser windows come back through the browser's own session restore and are matched by title; Chromium `--app` web apps are matched to their `omarchy-launch-webapp` launcher by class. Terminals and `org.omarchy.*` windows are skipped |
-| omarchy-restart-terminal, omarchy-restart-opencode | `pkill -x` instead of `killall`: psmisc is not installed on MicroOS (and not guaranteed on Tumbleweed), so upstream's reload signal exited 127 and every theme switch logged "Theme retint failed" in `theme-set.log`. The `pgrep -x` guard is kept, so absence stays a success |
+| omarchy-restart-terminal, omarchy-restart-opencode | `pkill -x` instead of `killall`: psmisc is not installed on MicroOS (and not guaranteed on Tumbleweed), so upstream's reload signal exited 127 and every theme switch logged "Theme retint failed" in `theme-set.log`. The `pgrep -x` guard is kept, so absence stays a success. `omarchy-restart-opencode` additionally only signals processes whose SigCgt catches SIGUSR2 (bit 0x800): headless `opencode run`/`serve` have no handler and died on every theme switch, and a TUI handler aborts its in-flight reply. Theme-set no longer calls it at all (`omarchy-theme-set-skip-opencode-restart.patch`; upstream omacom/omarchy#8004, open and not in 4.6's quattro as of 2026-12-15). Manual `omarchy restart opencode` still reloads TUIs deliberately |
 
 ## Patches (`patches/`, applied with `--fuzz=0`)
 
@@ -67,6 +67,7 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 | shell menu BarWidget.qml | bar menu button draws U+E900 from the `omageeko` icon font (omageeko logo) instead of the `omarchy` font |
 | omarchy-mise-install | keep an existing `~/.local/bin/<cmd>` that isn't an Omarchy mise wrapper (e.g. a native Claude Code symlink) instead of replacing it |
 | omarchy-system | before closing windows, `omageeko-session-restore save --exit` (bounded 8 s): saves the session and SIGTERMs the browser so it keeps every window and exits cleanly (window-by-window closing left Chromium only the last window and a `Crashed` exit) |
+| omarchy-theme-set-skip-opencode-restart | drop `omarchy-restart-opencode` from `visible_theme_commands`: its SIGUSR2 aborts in-flight TUI replies and kills headless opencode (`serve`/`run` have no handler), and Omarchy ships no opencode theme data for it to pick up anyway (upstream omacom/omarchy#8002/#8004) |
 
 ## Added files (`overlay/share/`)
 
