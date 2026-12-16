@@ -7,7 +7,8 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 | Command | Tumbleweed implementation |
 |---|---|
 | omarchy-pkg-present, omarchy-pkg-missing | `rpm -q --whatprovides` / `flatpak info` on names translated by `pkgmap.tsv` |
-| omarchy-pkg-add | translate, then `zypper install --no-recommends` and/or `flatpak install --system flathub`; skipped names error out |
+| omarchy-pkg-add | translate, then `zypper install --no-recommends` and/or `flatpak install --system flathub`; skipped names error out; 4.6 deferral/queue semantics ported (OMARCHY_PKG_DEFER + queue flush) |
+| omarchy-pkg-add-curated (new in 4.6) | shim exec'ing omarchy-pkg-add (no Arch signed-repo polkit policy here; curated names resolve through pkgmap with the usual sudo prompt) |
 | omarchy-pkg-aur-add | same as pkg-add (no AUR: local repo, Flathub or TW repos) |
 | omarchy-pkg-drop | `zypper remove --clean-deps` (≈ `pacman -Rns`), `flatpak uninstall` |
 | omarchy-pkg-install | fzf over `zypper search --uninstalled-only` |
@@ -28,7 +29,7 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 | omarchy-version-channel | `tumbleweed / omageeko` |
 | omarchy-channel-current | `stable` (pinned upstream) or `dev` (linked checkout) |
 | omarchy-channel-set | explains omageeko follows `upstream.lock` |
-| omarchy-install-and-launch | Flathub-resolved packages launch with `flatpak run <id>` |
+| omarchy-install-and-launch | Flathub-resolved packages launch with `flatpak run <id>`; installs via omarchy-pkg-add-curated like upstream 4.6 |
 | omarchy-pkg-flatpak-remove (new, from omaweed) | fzf picker removing system/user Flatpak apps (Remove › Flatpak) |
 | omarchy-pkg-opi-install (new, from omaweed) | opi search over OBS/Packman (Install › OPI) |
 | omarchy-theme-catalog (new) | Install › Style › Theme Catalog: opens the `omageeko.theme-catalog` shell overlay on the cached index (one IPC call; a stale index is rebuilt behind it). `--build` makes the index: each repo's tree, backgrounds, palette (colors.toml, else alacritty.toml), stars and last commit from batched GraphQL through gh (25 repos per query, retried), tree-only clones without gh or for themes in a subdirectory; apps each theme styles, most apps first. `--thumbs` makes 480×270 background thumbnails keyed by git blob id; `--prefetch` makes all of them; `--installed` lists the themes cloned into `~/.config/omarchy/themes` by origin repo; `--install owner/name [oid]` applies a theme already cloned from that repo (no re-clone) or else installs it, then sets that background (looked up in the index by blob id, as the terminal launcher re-splits its arguments); `--list` prints the index. Cached in `~/.cache/omageeko/theme-catalog` (index a week, thumbnails until their file changes); installs through `omarchy-theme-install` |
@@ -48,24 +49,21 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 |---|---|
 | omarchy-migrate | wait on zypper (`/run/zypp.pid` holding a live PID) instead of the pacman db lock |
 | omarchy-remove-launcher-entry | owner via `rpm -qf`, removal via `zypper remove --clean-deps` |
-| omarchy-reinstall-configs | drop the `omarchy-refresh-limine` call |
 | omarchy-update-restart | kernel ownership via `rpm -qf` |
 | omarchy-debug | package info from rpm |
 | omarchy-upload-log | package list from rpm |
 | omarchy-apply-lock | lock PAM `account include common-account` (TW has no system-local-login) |
-| omarchy-setup-security-fingerprint | lock-screen-only by default (`--all` = upstream sudo+polkit+lock); for `--all`, copy /usr/lib/pam.d/{sudo,polkit-1} to /etc before editing; polkit stack includes common-*; packages via omarchy-pkg-add (+fprintd-pam) |
+| omarchy-setup-security-fingerprint | lock-screen-only by default (`--all` = upstream sudo+polkit+lock, enforced in omarchy-apply-fingerprint-pam via OMARCHY_FINGERPRINT_ALL; panel/pkexec paths stay lock-only); packages via omarchy-pkg-add (+fprintd-pam) |
+| omarchy-apply-fingerprint-pam | gate sudo/polkit stacks behind OMARCHY_FINGERPRINT_ALL=1 (lock-only default); copy /usr/lib/pam.d/{sudo,polkit-1} to /etc before editing; polkit stack includes common-* |
+| omarchy-setup-security-fingerprint-enroll | packages via omarchy-pkg-add (libfprint-git→libfprint-2-2 via map, +fprintd-pam); no TOD-owner check (none on TW) |
 | omarchy-remove-security-fingerprint | guard the /etc/pam.d/sudo grep (only exists after --all) |
 | omarchy-update-time | chronyd restart + `chronyc makestep` (TW uses chrony) |
-| omarchy-remove-preinstalls | delete `~/.local/bin/{claude,codex,gh,…}` only when they are Omarchy mise wrappers (upstream deleted them unconditionally, which removed a native Claude Code) |
 | omarchy-install-editor-zed | after launching Zed, re-select omazed's "Omazed" theme if Zed's first-run onboarding overwrites `settings.json` (omazed selects it only once, before Zed has run) |
 | shell agents Main.qml | strip `google/`/`vertex/`/`anthropic/` prefixes and `@YYYYMMDD` from model names |
-| shell agents Panel.qml | estimated-spend text for agents without prepaid credit |
-| shell monitor Panel.qml + default/hypr/toggles.lua | displays switched off in the panel stay off for the session (`$XDG_RUNTIME_DIR/omarchy-disabled-monitors`) |
 | omarchy-default-browser | `brave` checks for the `brave-browser` command (Brave's RPM; Arch's brave-bin ships `brave`), so Setup › Defaults › Browser › Brave no longer opens an install terminal |
 | shell clipboard ClipboardHistory.js + Clipboard.qml | pinned entries (Ctrl+P): listed first with a pin mark, not trimmed by the 500-entry limit, kept by Shift+Delete (clear); history saved whole since addEntry bounds unpinned entries |
 | shell bar Workspaces.qml | `count` setting on the `omarchy.workspaces` widget (1-10, default 5): how many of the monitor's own workspaces are always listed; the host `shell.json` sets 10 |
 | shell menu BarWidget.qml | bar menu button draws U+E900 from the `omageeko` icon font (omageeko logo) instead of the `omarchy` font |
-| omarchy-mise-install | keep an existing `~/.local/bin/<cmd>` that isn't an Omarchy mise wrapper (e.g. a native Claude Code symlink) instead of replacing it |
 | omarchy-system | before closing windows, `omageeko-session-restore save --exit` (bounded 8 s): saves the session and SIGTERMs the browser so it keeps every window and exits cleanly (window-by-window closing left Chromium only the last window and a `Crashed` exit) |
 | omarchy-theme-set-skip-opencode-restart | drop `omarchy-restart-opencode` from `visible_theme_commands`: its SIGUSR2 aborts in-flight TUI replies and kills headless opencode (`serve`/`run` have no handler), and Omarchy ships no opencode theme data for it to pick up anyway (upstream omacom/omarchy#8002/#8004) |
 
@@ -127,7 +125,7 @@ Enabled on first use by `omarchy-pkg-add` for `@repo:<alias>:<rpm>` map targets:
 
 Not applicable: refresh-limine, refresh-pacman, upgrade-to-quattro, provision-owner, provision-hardware, dev-pkg-test, reinstall-pkgs, kernel (Limine default-kernel switcher for linux-omarchy; the stub lists no kernels, so Update › Kernel stays hidden), apply-pacman.
 
-Ported in later layers: system-factory-reset (06), plymouth-set (06), hibernation-* (07), setup/remove-security-sshd (07), install-gaming-steam/retroarch (08), install/remove-service-sunshine (06).
+Ported in later layers: system-factory-reset (06), plymouth-set (06; ships as an `overlay/bin/` stub since 4.6 deleted the upstream command — the `stubs.tsv` generator requires an existing upstream target), hibernation-* (07), setup/remove-security-sshd (07), install-gaming-steam/retroarch (08), install/remove-service-sunshine (06).
 
 ## Upstream files not shipped
 

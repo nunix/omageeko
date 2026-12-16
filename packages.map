@@ -296,3 +296,83 @@ omarchy-emacs          -  @build:omarchy-emacs
 voxtype-bin            -  @build:voxtype                   # vendor's signed RPM (packages/voxtype/vendor.conf)
 symfony-cli            -  @repo:symfony:symfony-cli        # vendor RPM repo (Cloudsmith)
 emacs-wayland          -  emacs-x11                        # Tumbleweed's GUI Emacs
+
+# --- 4.6 bump additions (decisions 2026-12-16, docs/omarchy-4.6-bump-decisions.md in omageeko-micro)
+wlroots0.20            01 libwlroots-0_20                   # TW ships the library under the versioned name
+xorg-xrandr            01 xrandr                           # TW name
+omarchy-themes-intros  -  @build:omageeko                  # media shipped by omageeko spec Source2
+omarchy-themes-loops   -  @build:omageeko                  # media shipped by omageeko spec Source3
+adwaita-cursors        01 adwaita-icon-theme               # TW ships cursors there (verify at execution)
+facetimehd-dkms        05 facetimehd-kmp-default           # TW KMP; verify arch1-t2 kernel ABI at execution
+facetimehd-firmware-fetcher 05 facetimehd-firmware         # TW firmware download/extraction tool
+gst-plugin-pipewire    01 gst-plugin-pipewire              # same-name TW (verify at execution)
+playwright-cli         -  mise:playwright                  # via mise omarchy-tools (lazy)
+libva-intel-driver     01 libva-intel-driver               # Intel VAAPI (Iris Plus iGPU here)
+nodejs                 01 nodejs
+python-yaml            01 python3-yaml
+jack2                  01 jack2
+jack2-dbus             01 jack2-dbus                       # verify TW name at execution
+pipewire-jack-client   01 pipewire-jack
+terminus-font          01 terminus-font
+noto-fonts-cjk-vf      01 noto-sans-cjk-fonts
+uv                     01 python313-uv                    # TW packages uv as python3NN-uv (already in layer 01)
+fantasi                02 @build                          # omarchy-pkgs recipe, local spec
+flowtunes              02 @build                          # omarchy-pkgs recipe, local spec
+omaview                02 @build                          # omarchy-pkgs recipe, local spec
+plain                  02 @build                          # omarchy-pkgs recipe, local spec
+qtengine               02 @build                          # omarchy-pkgs recipe, local spec
+omarchy-local-ai       02 @build                          # omarchy-pkgs recipe, local spec
+omarchy-screensaver    02 @build                          # omarchy-pkgs recipe, local spec
+acer-aspire-16-ai-audio -  -                              # skip: other-hardware (Acer Snapdragon)
+anduril-bluechip-support -  -                             # skip: Snapdragon device support
+asus-proart-p14-audio  -  -                                # skip: other-hardware (ASUS Snapdragon)
+asus-proart-pz13-audio -  -                                # skip: other-hardware (ASUS Snapdragon)
+asus-zenbook-14-ux3480qa-audio -  -                        # skip: other-hardware (ASUS Snapdragon)
+asus-zenbook-a16-audio -  -                                # skip: other-hardware (ASUS Snapdragon)
+asus-zenbook-a16-firmware -  -                             # skip: other-hardware (ASUS Snapdragon)
+asus-zenbook-a16-support -  -                              # skip: other-hardware (ASUS Snapdragon)
+asusctl                -  -                                # skip: ASUS-specific control daemon
+ath12k-board-fallback  -  -                                # skip: Snapdragon wifi board files
+dell-xps-touchpad-haptics -  -                             # skip: Dell XPS-specific
+dell-xps13-sidecar-amps -  -                               # skip: Dell XPS13-specific
+hp-omnibook-3-audio    -  -                                # skip: other-hardware (HP OmniBook)
+hp-omnibook-ultra-14-audio -  -                            # skip: other-hardware (HP OmniBook)
+linux-omarchy-nvidia-580xx -  -                            # skip: linux-omarchy kernel modules
+linux-omarchy-nvidia-open -  -                             # skip: linux-omarchy kernel modules
+microsoft-surface-laptop-7-support -  -                    # skip: Surface Snapdragon support
+microsoft-surface-laptop-8-support -  -                    # skip: Surface Snapdragon support
+microsoft-surface-pro-11-sensors -  -                      # skip: Surface Snapdragon sensors
+microsoft-surface-pro-11-support -  -                      # skip: Surface Snapdragon support
+microsoft-surface-snapdragon-addresses -  -                # skip: Surface Snapdragon addresses
+nvidia-580xx-dkms      -  -                                # skip: NVIDIA DKMS (no NVIDIA hw)
+nvidia-580xx-utils     -  -                                # skip: NVIDIA utils (no NVIDIA hw)
+raspberry-pi-4-bluetooth-firmware -  -                     # skip: Raspberry Pi firmware
+samsung-galaxy-book4-edge-14-support -  -                  # skip: Samsung Snapdragon support
+and                    -  -                                # skip: package-list parser artifact (prose)
+cannot                 -  -                                # skip: package-list parser artifact (prose)
+its                    -  -                                # skip: package-list parser artifact (prose)
+aurora-bless           -  -                                # skip: aarch64-apple only
+broadcom-wl-dkms       -  -                                # skip: in-tree brcmfmac covers target hw
+dotnet-runtime-9.0     -  -                                # skip: EOL, removed upstream
+epic-games-launcher-bin -  -                               # skip: gaming scope, no TW path today
+hex-bin                -  -                                # skip: optional dictation engine, deferred
+intel-ipu7-camera      -  -                                # skip: IPU7 hardware absent
+intel-ipu7-drivers-dkms -  -                               # skip: IPU7 hardware absent
+iptsd                  -  -                                # skip: Surface touchscreen, absent hw
+linux-firmware-cirrus-dx13260 -  -                         # skip: Dell Panther Lake firmware
+linux-firmware-marvell -  -                                # skip: other-hardware firmware
+linux-omarchy-ipu7     -  -                                # skip: linux-omarchy kernel module
+linux-omarchy-openrazer -  -                               # skip: linux-omarchy kernel module
+linux-omarchy-v4l2loopback -  -                            # skip: linux-omarchy kernel module
+linux-omarchy-xpadneo  -  -                                # skip: linux-omarchy kernel module
+macbook12-spi-driver-dkms -  -                             # skip: MacBook12,1 only (T2 uses in-tree)
+openrazer-driver       -  -                                # skip: Razer peripherals absent
+openrazer-driver-dkms  -  -                                # skip: Razer peripherals absent
+linux-t2               -  -                                # skip: provided by local T2 kernel build
+maplemono-nf-cn-basic  -  -                                # skip: niche CJK nerd font, no TW source
+omarchy-boot-secure    -  -                                # skip: SUSE shim supersedes (boot stack)
+opencl-amd             -  -                                # skip: no AMD GPU in target hardware
+qmk-hid                -  -                                # skip: Framework 16 udev rules only
+rocm-smi-lib           -  -                                # skip: no AMD GPU
+systemd-stub-omarchy   -  -                                # skip: aarch64-Qualcomm UKI stub only
+ladybird-bin           -  -                                # skip: optional browser, no TW package (zypper search empty 2026-12-16)

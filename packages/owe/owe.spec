@@ -2,8 +2,8 @@
 %global debug_package %{nil}
 
 Name:           owe
-Version:        0.2.13
-Release:        1.omageeko%{?dist}
+Version:        0.2.20
+Release:        2.omageeko%{?dist}
 Summary:        High-performance wallpaper engine for Omarchy (mp4, gif, stills)
 License:        MIT
 URL:            https://github.com/omacom/owe

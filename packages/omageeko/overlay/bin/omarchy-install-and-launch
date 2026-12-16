@@ -6,6 +6,7 @@
 # omageeko: Tumbleweed port: packages resolve through pkgmap.tsv; when one is a
 # Flathub app, launch it with `flatpak run <id>` (its desktop id differs from the
 # Arch one, and a session started before the install lacks Flatpak's XDG_DATA_DIRS).
+# Installs go through omarchy-pkg-add-curated like upstream 4.6 (shim here).
 
 name="${1-}"
 packages="${2-}"
@@ -34,5 +35,6 @@ printf -v install_message '%q' "Installing ${name}..."
 printf -v packages_arg '%q ' "${package_list[@]}"
 packages_arg="${packages_arg% }"
 
+# The subshell keeps & from backgrounding the package installation too.
 exec omarchy-launch-floating-terminal-with-presentation \
-  "echo ${install_message}; omarchy-pkg-add ${packages_arg} && (setsid uwsm-app -- ${launch} >/dev/null 2>&1 &)"
+  "echo ${install_message}; omarchy-pkg-add-curated ${packages_arg} && (setsid uwsm-app -- ${launch} >/dev/null 2>&1 &)"

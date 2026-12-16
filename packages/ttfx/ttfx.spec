@@ -3,7 +3,9 @@
 
 Name:           ttfx
 Version:        0.5.1
-Release:        1.omageeko%{?dist}
+Release:        2.omageeko%{?dist}
+Conflicts:      hypa-ttfx-bin
+Obsoletes:      hypa-ttfx-bin
 Summary:        Terminal text effects as a single static binary (Rust port of terminaltexteffects)
 License:        MIT
 URL:            https://github.com/omacom/ttfx

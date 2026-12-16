@@ -1,6 +1,6 @@
---- a/bin/omarchy-debug	2026-10-15 07:26:55.571380810 +0200
-+++ b/bin/omarchy-debug	2026-10-15 07:26:55.584336262 +0200
-@@ -37,7 +37,7 @@
+--- a/bin/omarchy-debug
++++ b/bin/omarchy-debug
+@@ -38,7 +38,7 @@
  cat > "$LOG_FILE" <<EOF
  Date: $(date)
  Hostname: $(hostname)
@@ -9,7 +9,7 @@
  
  =========================================
  SYSTEM INFORMATION
-@@ -57,7 +57,7 @@
+@@ -65,7 +65,7 @@
  =========================================
  INSTALLED PACKAGES
  =========================================
@@ -17,4 +17,4 @@
 +$(rpm -qa --qf '%{NAME} %{VERSION}-%{RELEASE} (%{VENDOR})\n' | sort)
  EOF
  
- if [[ $PRINT_ONLY = "true" ]]; then
+ if publish=$(mktemp /tmp/omarchy-debug.XXXXXX.log 2>/dev/null); then

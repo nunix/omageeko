@@ -1,12 +1,12 @@
 # omageeko: port of omarchy-pkgs/pkgbuilds/hyprland-preview-share-picker (0.3.0.r3.g07602ef-1)
 %global debug_package %{nil}
 # v0.3.0 plus WhySoBad/hyprland-preview-share-picker#30 (shm pool sizing)
-%global commit 07602efe7a65dcef5399e22c162edf9fc331c46d
+%global commit 90ee200c6876174e434fefa124a9ce9a721e01b1
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global protocols_commit 3a5c2bda1c1a4e55cc1330c782547695a93f05b2
 
 Name:           hyprland-preview-share-picker
-Version:        0.3.0^3.g%{shortcommit}
+Version:        0.3.1^3.g%{shortcommit}
 Release:        1.omageeko%{?dist}
 Summary:        Alternative Hyprland screen share picker with window and monitor previews
 License:        MIT

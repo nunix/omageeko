@@ -1,5 +1,5 @@
---- a/shell/plugins/clipboard/ClipboardHistory.js	2026-10-22 15:28:00.975415856 +0200
-+++ b/shell/plugins/clipboard/ClipboardHistory.js	2026-10-22 15:28:22.215406819 +0200
+--- a/shell/plugins/clipboard/ClipboardHistory.js
++++ b/shell/plugins/clipboard/ClipboardHistory.js
 @@ -1,4 +1,15 @@
 +// omageeko: entries can be pinned ({pinned: true}). Pinned entries are listed
 +// first, never trimmed by the history limit, and kept by "clear history".
@@ -16,7 +16,7 @@
    if (typeof value === "string")
      return value.trim().length > 0 ? { type: "text", text: value } : null
  
-@@ -59,10 +70,21 @@
+@@ -63,8 +74,15 @@
    var key = entryKey(normalized)
    var next = [normalized]
    var values = Array.isArray(history) ? history : []
@@ -31,15 +31,21 @@
 +
 +  for (var i = 0; i < values.length; i++) {
      var existing = normalizeEntry(values[i])
-     if (!existing || entryKey(existing) === key) continue
+     if (!existing) continue
+     if (entryKey(existing) === key) {
+@@ -74,6 +92,11 @@
+       }
+       continue
+     }
 +    if (!existing.pinned) {
 +      if (unpinned + (normalized.pinned ? 0 : 1) >= max) continue
 +      unpinned++
 +    }
++    }
      next.push(existing)
    }
  
-@@ -79,8 +101,21 @@
+@@ -90,8 +113,21 @@
    return next
  }
  
@@ -62,8 +68,8 @@
 +  return values
  }
  
- function parseEntryJson(line) {
-@@ -194,8 +229,13 @@
+ function removedImageEntries(previousHistory, nextHistory, imageDir) {
+@@ -228,8 +264,13 @@
    if (max === 0) return []
  
    var rows = []
@@ -79,7 +85,7 @@
      var entry = cappedEntry(normalizeEntry(values[i]))
      if (!entry) continue
      if (needle && searchableText(entry).toLowerCase().indexOf(needle) < 0) continue
-@@ -207,7 +247,7 @@
+@@ -241,7 +282,7 @@
      rows.push({
        entryType: isFile ? "file" : entry.type,
        fullText: isImage ? "" : fullText(entry),
@@ -88,11 +94,12 @@
        previewImage: previewPath,
        path: isImage ? String(entry.path || "") : (isFile && paths.length === 1 ? paths[0] : ""),
        mime: isImage ? String(entry.mime || "image/png") : "text/plain",
-@@ -227,6 +267,7 @@
-     addEntry: addEntry,
+@@ -262,6 +303,8 @@
      removeEntryAt: removeEntryAt,
      clearHistory: clearHistory,
+     removedImageEntries: removedImageEntries,
 +    togglePinAt: togglePinAt,
-     parseEntryJson: parseEntryJson,
++    parseEntryJson: parseEntryJson,
      searchableText: searchableText,
      previewText: previewText,
+     imagePreviewText: imagePreviewText,

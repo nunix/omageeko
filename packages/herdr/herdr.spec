@@ -4,8 +4,8 @@
 %global zigver 0.16.0
 
 Name:           herdr
-Version:        0.9.1
-Release:        2.omageeko%{?dist}
+Version:        0.9.5
+Release:        1.omageeko%{?dist}
 Summary:        Terminal workspace manager for AI coding agents
 License:        Apache-2.0
 URL:            https://github.com/herdrdev/herdr

@@ -11,6 +11,7 @@ OMAGEEKO_REPOS=${OMAGEEKO_REPOS:-/usr/share/omageeko/repos.tsv}
 #   repo:<alias>:<name>     rpm from a vendor repo (repos.tsv), enabled on first use
 #   flatpak:<id>            install/query with flatpak (Flathub)
 #   box:<pkg>               Omarchy's Arch package inside the omageeko distrobox (omageeko-box)
+#   mise:<tool>             installed per-user through mise (omarchy-tools.toml)
 #   none:                   nothing to install on Tumbleweed (counts as present)
 #   skip:<reason>           intentionally not available on omageeko
 # Names absent from the map are assumed to share the Arch name.
@@ -30,6 +31,7 @@ omageeko_pkg_resolve() {
     @repo:*) echo "rpm:$name" ;;
     @none) echo "none:" ;;
     @box:*) echo "box:${target#@box:}" ;;
+    mise:*) echo "mise:${target#mise:}" ;;
     *) tr ',' '\n' <<<"$target" | sed 's/^/rpm:/' ;;
   esac
 }
@@ -47,6 +49,7 @@ omageeko_pkg_installed() {
       repo:*) rpm -q --whatprovides -- "${target##*:}" &>/dev/null || return 1 ;;
       flatpak:*) omageeko_flatpak_installed "${target#flatpak:}" || return 1 ;;
       box:*) omageeko-box has "${target#box:}" || return 1 ;;
+      mise:*) command -v "${target#mise:}" &>/dev/null || return 1 ;;
       none:*) ;;
       skip:*) return 1 ;;
     esac

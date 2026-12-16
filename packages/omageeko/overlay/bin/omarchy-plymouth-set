@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# omarchy:summary=Set the Plymouth boot theme colors and logo
+# omarchy:args=<background-hex> <text-hex> <path-to-logo.png>
+# omarchy:examples=omarchy plymouth set '#1d2021' '#ebdbb2' ~/.local/state/omarchy/current/theme/plymouth/logo.png
+# omarchy:requires-sudo=true
+# omageeko: stub, not ported yet (omageeko layer 07): needs the Tumbleweed plymouth/dracut flow
+
+echo omageeko:\ omarchy-plymouth-set\ is\ not\ ported\ yet\ \(omageeko\ layer\ 07\):\ needs\ the\ Tumbleweed\ plymouth/dracut\ flow >&2
+exit 1

@@ -1,46 +1,35 @@
 --- a/bin/omarchy-setup-security-fingerprint
 +++ b/bin/omarchy-setup-security-fingerprint
-@@ -1,6 +1,7 @@
+@@ -1,7 +1,7 @@
  #!/bin/bash
  
  # omarchy:summary=Set up fingerprint authentication for sudo, polkit, and lock screen
-+# omarchy:args=[--all]
+-# omarchy:args=[--terminal]
++# omarchy:args=[--all] [--terminal]
  # omarchy:requires-sudo=true
  
  set -e
-@@ -18,6 +19,15 @@
-   # $OMARCHY_PATH trees but leaves /usr/bin untouched.
-   local fprintd_gate="auth      [success=1 default=ignore] pam_exec.so quiet /usr/bin/omarchy-hw-laptop-closed"
- 
-+  # omageeko: Tumbleweed ships vendor PAM stacks in /usr/lib/pam.d; an /etc/pam.d
-+  # copy overrides them, so start from the vendor file before editing.
-+  local stack
-+  for stack in sudo polkit-1; do
-+    if [[ ! -e /etc/pam.d/$stack && -f /usr/lib/pam.d/$stack ]]; then
-+      sudo install -m644 "/usr/lib/pam.d/$stack" "/etc/pam.d/$stack"
-+    fi
-+  done
-+
-   # Configure sudo
-   if ! grep -q pam_fprintd.so /etc/pam.d/sudo; then
-     echo "Configuring sudo for fingerprint authentication..."
-@@ -47,11 +57,11 @@
-     sudo tee /etc/pam.d/polkit-1 >/dev/null <<EOF
- $fprintd_gate
- auth      sufficient pam_fprintd.so
--auth      include system-auth
-+auth      include common-auth
- 
--account   include system-auth
--password  include system-auth
--session   include system-auth
-+account   include common-account
-+password  include common-password
-+session   include common-session
- EOF
+@@ -11,11 +11,17 @@
+ # or a session whose shell doesn't answer (SSH, a console), runs it right here.
+ # The menu and the first-run invitation start this with no terminal, so with
+ # the panel unavailable (its plugin disabled, say) it opens one for itself.
++# omageeko: --all opts into sudo/polkit too (default is lock-screen only,
++# enforced in omarchy-apply-fingerprint-pam) and always runs in the terminal.
++scope=""
++for arg in "$@"; do
++  [[ $arg == "--all" ]] && scope=all
++done
+ if [[ ${1:-} != "--terminal" ]]; then
+-  if [[ $(omarchy-shell shell summon omarchy.fingerprint 2>/dev/null) == "ok" ]]; then
++  if [[ $scope != "all" && $(omarchy-shell shell summon omarchy.fingerprint 2>/dev/null) == "ok" ]]; then
+     exit 0
+   elif [[ ! -t 0 ]]; then
+-    exec omarchy-launch-floating-terminal-with-presentation "omarchy-setup-security-fingerprint --terminal"
++    exec omarchy-launch-floating-terminal-with-presentation "omarchy-setup-security-fingerprint --terminal$([[ $scope == all ]] && echo ' --all')"
    fi
- }
-@@ -138,6 +148,13 @@
+ fi
+ 
+@@ -102,6 +108,13 @@
    done
  }
  
@@ -54,26 +43,43 @@
  echo -e "\e[32mSetting up fingerprint scanner for authentication.\n\e[0m"
  
  # Bail before installing anything if there's no reader to talk to.
-@@ -150,9 +167,10 @@
- # needs a pin bump in omarchy-pkgs. It conflicts with stock libfprint, and
- # --noconfirm answers that prompt with N; --ask 4 accepts the replacement in
- # one transaction, so a failed install leaves the existing driver in place.
--if omarchy-pkg-missing libfprint-git fprintd usbutils; then
+@@ -110,26 +123,10 @@
+   exit 1
+ fi
+ 
+-# libfprint-git tracks upstream ahead of the Arch release, so a new reader only
+-# needs a pin bump in omarchy-pkgs. It conflicts with stock libfprint, and
+-# --noconfirm answers that prompt with N; --ask 4 accepts the replacement in
+-# one transaction, so a failed install leaves the existing driver in place.
+-packages=(libfprint-git fprintd usbutils)
+-
+-# --ask 4 accepts any replacement, not just the stock-libfprint one it was
+-# written for. Readers libfprint cannot drive at all run on a TOD stack instead
+-# — a libfprint fork plus a vendor blob — and that fork provides libfprint too,
+-# so this would remove the only driver they have without asking. Check who owns
+-# the library: the TOD packages are named differently per vendor.
+-libfprint_owner=$(pacman -Qqo /usr/lib/libfprint-2.so.2 2>/dev/null || true)
+-if [[ -n $libfprint_owner && $libfprint_owner != "libfprint" && $libfprint_owner != "libfprint-git" ]]; then
+-  echo -e "\e[33mlibfprint is provided by $libfprint_owner; keeping it and skipping libfprint-git.\e[0m"
+-  packages=(fprintd usbutils)
+-fi
+-
+-if omarchy-pkg-missing "${packages[@]}"; then
 +# omageeko: Tumbleweed's libfprint (libfprint-2-2) via the package map, plus fprintd-pam
 +if omarchy-pkg-missing libfprint-git fprintd fprintd-pam usbutils; then
    echo "Installing required packages..."
--  sudo pacman -S --needed --noconfirm --ask 4 -- libfprint-git fprintd usbutils
+-  sudo pacman -S --needed --noconfirm --ask 4 -- "${packages[@]}"
 +  omarchy-pkg-add libfprint-git fprintd fprintd-pam usbutils
  fi
  
  # Enroll first fingerprint
-@@ -234,14 +252,20 @@
+@@ -211,14 +208,20 @@
      # sensor outside the elanmoc table gets this far and then fails to enroll.
      # Editing the stacks up front would leave those machines pointing at
      # pam_fprintd with nothing to match.
--    setup_pam_config
+-    omarchy-apply-fingerprint-pam
 +    if [[ $scope == "all" ]]; then
-+      setup_pam_config
++      OMARCHY_FINGERPRINT_ALL=1 omarchy-apply-fingerprint-pam
 +    fi
      "$OMARCHY_PATH/bin/omarchy-apply-lock"
      if [[ ! -f /etc/pam.d/omarchy-lock-fingerprint ]]; then

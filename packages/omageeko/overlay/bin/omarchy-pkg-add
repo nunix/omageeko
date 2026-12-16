@@ -4,15 +4,51 @@
 # omarchy:args=<packages...>
 # omarchy:examples=omarchy pkg add jq ripgrep
 # omarchy:requires-sudo=true
-# omageeko: Tumbleweed port (zypper/flatpak via /usr/share/omageeko/pkgmap.tsv)
+# omageeko: Tumbleweed port (zypper/flatpak/box via /usr/share/omageeko/pkgmap.tsv).
+# Deferral/queue semantics match upstream 4.6 (OMARCHY_PKG_DEFER + queue file):
+# a deferred call only queues, the next non-deferred call flushes the queue
+# into the same install pass, and a call whose packages are all installed
+# leaves a pending queue intact.
 
 source /usr/share/omageeko/lib/pkg.sh
+
+if [[ ${OMARCHY_PKG_DEFER:-} == "1" && -n ${OMARCHY_PKG_QUEUE_FILE:-} ]]; then
+  (( $# == 0 )) && exit 0
+  printf '%s\n' "$@" >>"$OMARCHY_PKG_QUEUE_FILE" || exit 1
+  exit 0
+fi
+
+flushed_queue=0
+missing_args=()
+declare -A seen=()
+
+for pkg in "$@"; do
+  [[ -n $pkg && -z ${seen[$pkg]+x} ]] || continue
+  seen[$pkg]=1
+  omageeko_pkg_installed "$pkg" || missing_args+=("$pkg")
+done
+
+if [[ -n ${OMARCHY_PKG_QUEUE_FILE:-} && -s $OMARCHY_PKG_QUEUE_FILE ]]; then
+  flushed_queue=1
+  while IFS= read -r pkg; do
+    [[ -n $pkg && -z ${seen[$pkg]+x} ]] || continue
+    seen[$pkg]=1
+    omageeko_pkg_installed "$pkg" || missing_args+=("$pkg")
+  done <"$OMARCHY_PKG_QUEUE_FILE"
+fi
+
+if (( ${#missing_args[@]} == 0 )); then
+  if (( flushed_queue )); then
+    : >"$OMARCHY_PKG_QUEUE_FILE" || exit 1
+  fi
+  exit 0
+fi
 
 rpms=()
 flatpaks=()
 boxes=()
-for pkg in "$@"; do
-  omageeko_pkg_installed "$pkg" && continue
+mise_tools=()
+for pkg in "${missing_args[@]}"; do
   while read -r target; do
     case "$target" in
       rpm:*) rpms+=("${target#rpm:}") ;;
@@ -23,6 +59,7 @@ for pkg in "$@"; do
         ;;
       flatpak:*) flatpaks+=("${target#flatpak:}") ;;
       box:*) boxes+=("${target#box:}") ;;
+      mise:*) mise_tools+=("${target#mise:}") ;;
       none:*) ;;
       skip:*)
         echo -e "\033[31mError: Package '$pkg' is not available on omageeko (${target#skip:})\033[0m" >&2
@@ -33,12 +70,12 @@ for pkg in "$@"; do
 done
 
 if (( ${#rpms[@]} )); then
-  omageeko_sudo zypper --non-interactive install --no-recommends "${rpms[@]}" || exit 1
+  omageeko_sudo zypper --non-interactive install --no-recommends -- "${rpms[@]}" || exit 1
 fi
 
 if (( ${#flatpaks[@]} )); then
-  omageeko_sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
-  omageeko_sudo flatpak install --system --noninteractive flathub "${flatpaks[@]}" || exit 1
+  omageeko_sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flatpakrepo || exit 1
+  omageeko_sudo flatpak install --system --noninteractive flathub -- "${flatpaks[@]}" || exit 1
   omageeko_flatpak_session_env
 fi
 
@@ -46,12 +83,22 @@ if (( ${#boxes[@]} )); then
   omageeko-box install "${boxes[@]}" || exit 1
 fi
 
-for pkg in "$@"; do
+if (( ${#mise_tools[@]} )); then
+  # Per-user tools: no sudo (the shim lazy-installs on first run either way,
+  # but an explicit use -g records the tool in omarchy-tools.toml).
+  mise use -g --quiet "${mise_tools[@]}" || exit 1
+fi
+
+for pkg in "${missing_args[@]}"; do
   # Secondary check in case the package manager didn't register an error
   if ! omageeko_pkg_installed "$pkg"; then
     echo -e "\033[31mError: Package '$pkg' did not install\033[0m" >&2
     exit 1
   fi
 done
+
+if (( flushed_queue )); then
+  : >"$OMARCHY_PKG_QUEUE_FILE" || exit 1
+fi
 
 exit 0

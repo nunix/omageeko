@@ -5,7 +5,7 @@
 %global hypr_ver %(rpm -q --qf '%%{VERSION}' hyprland-devel 2>/dev/null | grep -E '^[0-9.]+$' || echo 0)
 
 Name:           omarchy-hyprland-titlebars
-Version:        0.3.0
+Version:        0.7.4
 Release:        1.omageeko.h%{hypr_ver}%{?dist}
 Summary:        Titlebars for Omarchy's floating workspaces (Hyprland plugin)
 License:        BSD-3-Clause AND MIT

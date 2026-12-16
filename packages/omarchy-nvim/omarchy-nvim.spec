@@ -1,4 +1,4 @@
-# omageeko: port of omarchy-pkgs/pkgbuilds/omarchy-nvim (2026.9.21-5)
+# omageeko: port of omarchy-pkgs/pkgbuilds/omarchy-nvim (2026.9.21-6)
 # LazyVim starter + Omarchy's config, with every plugin pre-installed and slimmed
 # at build time (network access in the builder), seeded through /etc/skel.
 %global debug_package %{nil}
@@ -8,11 +8,12 @@
 
 Name:           omarchy-nvim
 Version:        2026.9.21
-Release:        5.omageeko%{?dist}
+Release:        6.omageeko%{?dist}
 Summary:        Pre-built LazyVim configuration with cached plugins (Omarchy)
 License:        MIT
 URL:            https://github.com/LazyVim/LazyVim
-Source0:        https://github.com/LazyVim/starter/archive/refs/heads/main.tar.gz#/lazyvim-starter-main.tar.gz
+%global starter_commit 803bc181d7c0d6d5eeba9274d9be49b287294d99
+Source0:        https://github.com/LazyVim/starter/archive/%{starter_commit}.tar.gz#/lazyvim-starter-%{starter_commit}.tar.gz
 Source1:        lazyvim.json
 Source2:        omarchy-nvim-setup
 ExclusiveArch:  x86_64
@@ -40,7 +41,7 @@ export HOME="$PWD/build-home"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
 export XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache"
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-cp -r starter-main "$XDG_CONFIG_HOME/nvim"
+cp -r starter-%{starter_commit} "$XDG_CONFIG_HOME/nvim"
 rm -rf "$XDG_CONFIG_HOME/nvim/.git"
 cp -r %{_sourcedir}/lua %{_sourcedir}/plugin "$XDG_CONFIG_HOME/nvim/"
 cp %{SOURCE1} "$XDG_CONFIG_HOME/nvim/"

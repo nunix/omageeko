@@ -12,7 +12,6 @@ omarchy-system-factory-reset	layer 07	needs a Tumbleweed snapper-based reset
 omarchy-hibernation-setup	layer 08	needs a Tumbleweed swap/resume setup (dracut + sdbootutil)
 omarchy-hibernation-remove	layer 08	needs a Tumbleweed swap/resume setup (dracut + sdbootutil)
 omarchy-hibernation-available	layer 08	needs a Tumbleweed swap/resume setup (dracut + sdbootutil)
-omarchy-plymouth-set	layer 07	needs the Tumbleweed plymouth/dracut flow
 omarchy-setup-security-sshd	layer 08	needs firewalld instead of ufw
 omarchy-remove-security-sshd	layer 08	needs firewalld instead of ufw
 omarchy-install-gaming-steam	layer 06	needs Tumbleweed Steam packages

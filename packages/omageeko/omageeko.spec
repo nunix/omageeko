@@ -3,9 +3,9 @@
 # the pinned commit + Tumbleweed patches (patches/) + overlay (overlay/bin
 # replacements, generated stubs from overlay/stubs.tsv) + pkgmap.tsv.
 # The commit lines are synced from upstream.lock by layers/03-omarchy-core/install.sh.
-%global commit ac2690cd7be4f47e4a255f5e2e78d904d436b068
-%global commit_date 20261104
-%global upstream_release 4.5.0
+%global commit 1b37ae97a9c2f52ed8ad156182f6b6505175d10e
+%global commit_date 20261204
+%global upstream_release 4.6.0
 %global shortcommit %(echo %{commit} | cut -c1-7)
 # RPM forbids '-' in Version; '~' keeps a pre-release (4.5.0-rc2) sorting before its final release
 %global rpm_release %(echo %{upstream_release} | tr - '~')
@@ -261,7 +261,7 @@ cp -a config/. %{buildroot}%{_datadir}/omarchy/config/
 install -Dm644 default/bashrc %{buildroot}%{_sysconfdir}/skel/.bashrc
 
 # /etc defaults safe on Tumbleweed (the rest belongs to later layers or doesn't apply)
-for path in fastfetch/config.jsonc mpv/mpv.conf xdg/kitty/kitty.conf xkb/rules/evdev xkb/symbols/omarchy \
+for path in fastfetch/config.jsonc xdg/kitty/kitty.conf xkb/rules/evdev xkb/symbols/omarchy \
             gnupg/dirmngr.conf profile.d/omarchy.sh tmpfiles.d/omarchy-nopasswd-sudo.conf \
             sysctl.d/90-omarchy-arp.conf; do
   install -Dm644 etc/$path %{buildroot}%{_sysconfdir}/$path
@@ -429,7 +429,6 @@ done
 %{_sysconfdir}/skel/.local/state/omarchy/toggles/
 %{_sysconfdir}/skel/.local/state/tensaku/
 %config(noreplace) %{_sysconfdir}/fastfetch/
-%config(noreplace) %{_sysconfdir}/mpv/
 %config(noreplace) %{_sysconfdir}/xdg/kitty/
 %config %{_sysconfdir}/xkb/
 %config(noreplace) %{_sysconfdir}/gnupg/dirmngr.conf

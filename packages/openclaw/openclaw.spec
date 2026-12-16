@@ -7,7 +7,7 @@
 %global __os_install_post %{nil}
 
 Name:           openclaw
-Version:        2026.10.10
+Version:        2026.12.1
 Release:        1.omageeko%{?dist}
 Summary:        Multi-channel AI gateway with extensible messaging integrations
 License:        MIT

@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# omarchy:summary=Install packages, without a password for the apps Omarchy curates
+# omarchy:args=<packages...>
+# omarchy:hidden=true
+# omageeko: Tumbleweed port: no Arch signed-repo polkit policy here; curated
+# names resolve through pkgmap like any other package (sudo prompt instead of
+# passwordless polkit). New in upstream 4.6; shim keeps call sites unchanged.
+
+exec omarchy-pkg-add "$@"

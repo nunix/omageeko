@@ -1,0 +1,38 @@
+--- a/bin/omarchy-apply-fingerprint-pam
++++ b/bin/omarchy-apply-fingerprint-pam
+@@ -28,6 +28,20 @@
+ # $OMARCHY_PATH trees but leaves /usr/bin untouched.
+ fprintd_gate="auth      [success=1 default=ignore] pam_exec.so quiet /usr/bin/omarchy-hw-laptop-closed"
+ 
++# omageeko: lock-screen-only by default (omarchy-apply-lock handles that);
++# sudo/polkit fingerprint requires OMARCHY_FINGERPRINT_ALL=1 (setup --all).
++if [[ ${OMARCHY_FINGERPRINT_ALL:-} != 1 ]]; then
++  exit 0
++fi
++
++# omageeko: Tumbleweed ships vendor PAM stacks in /usr/lib/pam.d; an /etc/pam.d
++# copy overrides them, so start from the vendor file before editing.
++for stack in sudo polkit-1; do
++  if [[ ! -e /etc/pam.d/$stack && -f /usr/lib/pam.d/$stack ]]; then
++    as_root install -m644 "/usr/lib/pam.d/$stack" "/etc/pam.d/$stack"
++  fi
++done
++
+ # Configure sudo
+ if ! grep -q pam_fprintd.so /etc/pam.d/sudo; then
+   echo "Configuring sudo for fingerprint authentication..."
+@@ -57,10 +71,10 @@
+   as_root tee /etc/pam.d/polkit-1 >/dev/null <<EOF
+ $fprintd_gate
+ auth      sufficient pam_fprintd.so
+-auth      include system-auth
++auth      include common-auth
+ 
+-account   include system-auth
+-password  include system-auth
+-session   include system-auth
++account   include common-account
++password  include common-password
++session   include common-session
+ EOF
+ fi

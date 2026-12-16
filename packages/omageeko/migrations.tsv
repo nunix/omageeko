@@ -8,3 +8,33 @@
 1791621765.sh	skip	mkinitcpio/limine-mkinitcpio vconsole rebuild; omageeko builds the initrd with dracut
 1792965062.sh	skip	limine resume.conf + mkinitcpio resume hook only; omarchy-hibernation-setup is stubbed on omageeko
 1793667581.sh	skip	only sets up Superwhisper, which omageeko doesn't ship (packages.map: superwhisper-bin -> -)
+1793464570.sh	skip	mkinitcpio-specific; TW kernels are distro-built, no MODULES list to mark optional
+1793650506.sh	skip	Snapdragon-only hardware; no such package on TW
+1793663784.sh	skip	Snapdragon device-tree boot image; ARM-only
+1793685083.sh	skip	NVIDIA on linux-omarchy only; target hardware is AMD Radeon
+1793989240.sh	skip	Snapdragon device-tree list; ARM-only
+1794330979.sh	patched	Folio already backported (tree-10 patches + local folio RPM, Dec 9); pacman swap n/a
+1794397144.sh	skip	Yaru never installed on TW base; Adwaita already default
+1794401477.sh	patched	ghostscript present via layer 01; zypper has no orphan auto-removal to protect against
+1794472964.sh	patched	papers + xdg-user-dirs present via layers; explicit-marking is pacman-only semantics
+1794593943.sh	skip	Snapdragon DSP/USB-A root; ARM-only
+1794673542.sh	skip	N1x/Snapdragon limine rescue entry; systemd-boot here
+1794844505.sh	skip	Snapdragon all-device-tree boot stub; ARM-only
+1794859637.sh	skip	arch-mact2 repo never existed here; TW kernel + layer 05 own T2 support
+1794938310.sh	run	distro-agnostic config edit; mise owns herdr updates here
+1795081508.sh	skip	Limine Direct Boot entry cleanup; sdbootutil entries here
+1795284903.sh	patched	FaceTime HD present on this hw; TW facetimehd KMP mapped in packages.map (M16), verify t2-kernel ABI at execution
+1795354093.sh	skip	i915/16GiB machine outside migration scope (xe/AMD only, self-guards to no-op)
+1795507470.sh	skip	no Firefox/Zen here; TW packaging already disables self-update
+1795705800.sh	skip	Anduril BlueChip (Snapdragon) camera relay only; self-guards no-op
+1795797352.sh	skip	dotnet-runtime-9.0 absent; TW Pinta needs no dotnet
+1795805414.sh	skip	Dell XPS 13 Panther Lake audio only
+1795818722.sh	skip	linux-omarchy-only guard; v4l2loopback absent here
+1795834060.sh	skip	M-3: keep SDDM + vendored greeter; greetd/splash adoption is its own decision
+1796067194.sh	skip	cpuidle.governor=teo absent from cmdline; sdbootutil-managed
+1796165559.sh	skip	NVIDIA 580xx on linux-omarchy only
+1796207640.sh	skip	paired with splash skip (M-3); Plymouth/dracut uses system keymap
+1796232342.sh	skip	Intel IPU7 hardware absent (FaceTime HD here)
+1796247972.sh	skip	NVIDIA multi-kernel linux-omarchy only
+1796287624.sh	skip	linux-omarchy-only guard; xpadneo absent here
+1796300946.sh	skip	linux-omarchy-only guard; absent here

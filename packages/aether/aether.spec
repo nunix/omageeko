@@ -3,8 +3,8 @@
 %global __requires_exclude ^lib.*$
 
 Name:           aether
-Version:        4.32.0
-Release:        2.omageeko%{?dist}
+Version:        4.33.0
+Release:        1.omageeko%{?dist}
 Summary:        Desktop theming: extract colors from wallpapers and apply cohesive Omarchy themes
 License:        MIT
 URL:            https://github.com/omacom/aether

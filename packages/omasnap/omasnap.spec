@@ -3,7 +3,7 @@
 %define __builder ninja
 
 Name:           omasnap
-Version:        1.26.3
+Version:        1.27.0
 Release:        1.omageeko%{?dist}
 Summary:        Native Wayland screenshot and annotation overlay for Hyprland
 License:        MIT AND OFL-1.1

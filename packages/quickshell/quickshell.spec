@@ -1,4 +1,4 @@
-# omageeko: port of omarchy-pkgs/pkgbuilds/quickshell (0.3.2.r7.g2b4501a-3)
+# omageeko: port of omarchy-pkgs/pkgbuilds/quickshell (0.3.2.r7.g2b4501a-15)
 %global debug_package %{nil}
 %define __builder ninja
 # master past v0.3.2, the commit omarchy-pkgs pins
@@ -7,13 +7,15 @@
 
 Name:           quickshell
 Version:        0.3.2^7.g%{shortcommit}
-Release:        3.omageeko%{?dist}
+Release:        4.omageeko%{?dist}
 Summary:        Flexible toolkit for making desktop shells with QtQuick
 License:        LGPL-3.0-only
 URL:            https://github.com/quickshell-mirror/quickshell
 Source0:        %{url}/archive/%{commit}.tar.gz#/%{name}-%{shortcommit}.tar.gz
 # Omarchy: opt-in "//@ pragma OmarchyLoadPatch" pins unversioned QtQuick imports to 6.11
 Patch0:         load_qtquick_611.patch
+# Omarchy: WlrLayershell.cursorShape for the startup cover (until upstream)
+Patch1:         quickshell-layershell-cursor.patch
 BuildRequires:  cmake
 BuildRequires:  ninja
 BuildRequires:  gcc-c++

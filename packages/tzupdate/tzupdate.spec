@@ -3,7 +3,7 @@
 
 Name:           tzupdate
 Version:        3.1.0
-Release:        2.omageeko%{?dist}
+Release:        3.omageeko%{?dist}
 Summary:        Set the system timezone based on IP geolocation
 License:        MIT
 URL:            https://github.com/cdown/tzupdate

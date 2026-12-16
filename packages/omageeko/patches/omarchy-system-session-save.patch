@@ -1,7 +1,7 @@
 --- a/bin/omarchy-system
 +++ b/bin/omarchy-system
-@@ -49,6 +49,11 @@
-     omarchy-state clear re*-required
+@@ -93,6 +93,11 @@
+     osd_pid=$!
    fi
  
 +  # omageeko: remember the open apps and their workspaces for session restore,
@@ -9,6 +9,6 @@
 +  # by one leaves it only the last). Bounded, so a hang can't block the exit.
 +  timeout 8s omageeko-session-restore save --exit || true
 +
-   # Proceed as soon as apps exit, with a bound for unresponsive windows.
-   timeout 2s omarchy-hyprland-window-close-all --wait
-   "${command[@]}"
+   # Proceed as soon as apps exit, with a bound for unresponsive windows. The
+   # hidden browser outlives its windows, so it is stopped alongside them.
+   systemctl --user stop --no-block omarchy-browser-prewarm.service 2>/dev/null

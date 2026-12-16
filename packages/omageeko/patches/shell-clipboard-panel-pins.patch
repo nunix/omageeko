@@ -1,25 +1,25 @@
---- a/shell/plugins/clipboard/Clipboard.qml	2026-10-22 15:28:00.973404587 +0200
-+++ b/shell/plugins/clipboard/Clipboard.qml	2026-10-22 15:28:00.992309100 +0200
-@@ -74,7 +74,8 @@
-   }
+--- a/shell/plugins/clipboard/Clipboard.qml
++++ b/shell/plugins/clipboard/Clipboard.qml
+@@ -130,7 +130,8 @@
  
    function saveHistory() {
+     if (!root.historyLoaded) return
 -    historyFile.setText(JSON.stringify(root.history.slice(0, root.historyLimit), null, 2) + "\n")
 +    // omageeko: addEntry bounds unpinned entries; pinned ones are kept on top of the limit
 +    historyFile.setText(JSON.stringify(root.history, null, 2) + "\n")
    }
  
    function addClipboardEntry(entry) {
-@@ -103,7 +104,7 @@
-   }
+@@ -237,7 +238,7 @@
  
    function confirmClearHistory() {
+     var previous = root.history
 -    root.history = ClipboardHistory.clearHistory()
 +    root.history = ClipboardHistory.clearHistory(root.history)
+     root.pruneRemovedImages(previous, root.history)
      root.saveHistory()
      root.selectedIndex = 0
-     root.cursorActive = false
-@@ -113,6 +114,16 @@
+@@ -248,6 +249,16 @@
      Qt.callLater(function() { keyCatcher.forceActiveFocus() })
    }
  
@@ -36,7 +36,7 @@
    function removeDisplayIndex(index) {
      if (index < 0 || index >= displayModel.count) return
  
-@@ -366,6 +377,9 @@
+@@ -548,6 +559,9 @@
            } else if (Util.editsFilter(event, root.filterText)) {
              root.setFilter(Util.editedFilter(event, root.filterText))
              event.accepted = true
