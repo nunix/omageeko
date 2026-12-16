@@ -92,6 +92,11 @@ def instance():
     return os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "none")
 
 
+def workspace_id(client):
+    # Hyprland 0.57 omits workspace.id for windows on a special workspace.
+    return (client.get("workspace") or {}).get("id") or 0
+
+
 def done_marker():
     return RUNTIME / f"{instance()}.done"
 
@@ -386,8 +391,8 @@ def capture():
     excludes = excluded_patterns()
 
     clients = [c for c in (hyprctl_json("clients") or [])
-               if c.get("mapped", True) and not c.get("hidden") and c["workspace"]["id"] > 0]
-    clients.sort(key=lambda c: (c["workspace"]["id"], c["floating"], c["at"][0], c["at"][1]))
+               if c.get("mapped", True) and not c.get("hidden") and workspace_id(c) > 0]
+    clients.sort(key=lambda c: (workspace_id(c), c["floating"], c["at"][0], c["at"][1]))
 
     monitor_names = {m["id"]: m["name"] for m in (hyprctl_json("monitors") or [])}
     windows = []
@@ -395,7 +400,7 @@ def capture():
         kind = classify(c, entries, browsers, excludes)
         if not kind:
             continue
-        ws = c["workspace"]["id"]
+        ws = workspace_id(c)
         connector = monitor_names.get(c["monitor"], "")
         windows.append({
             **kind,
@@ -661,7 +666,7 @@ class Restorer:
         # Windows already open (an app that started on its own) count first,
         # so running restore twice doesn't open everything twice.
         for c in hyprctl_json("clients") or []:
-            if c["workspace"]["id"] > 0:
+            if workspace_id(c) > 0:
                 self.offer_window(c["address"], c["class"], c["title"])
 
         # 1. The browser brings back its own windows, and maybe its web apps.

@@ -23,7 +23,7 @@ def dispatch(expression):
 def tiled_windows():
     workspace = json.loads(hyprctl("activeworkspace", "-j"))["id"]
     return [c for c in json.loads(hyprctl("clients", "-j"))
-            if c["workspace"]["id"] == workspace and not c["floating"]
+            if c.get("workspace", {}).get("id") == workspace and not c["floating"]
             and not c["fullscreen"] and not c.get("hidden")]
 
 
