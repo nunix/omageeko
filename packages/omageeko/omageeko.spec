@@ -286,6 +286,15 @@ install -d %{buildroot}%{_userunitdir}
 for unit in default/systemd/user/*.service; do
   install -m644 "$unit" %{buildroot}%{_userunitdir}/$(basename "$unit")
 done
+# User slice/drop-ins upstream's settings package puts in /etc/systemd/user
+# (the *.service glob above misses them; migrations 1795538865/1795600968
+# gate on the session slice and app-models slice landing)
+install -Dm644 etc/systemd/user/session.slice.d/10-omarchy.conf \
+  %{buildroot}%{_userunitdir}/session.slice.d/10-omarchy.conf
+install -Dm644 etc/systemd/user/app-models.slice \
+  %{buildroot}%{_userunitdir}/app-models.slice
+install -Dm644 etc/systemd/user/omarchy-agent-local-model-.service.d/10-omarchy.conf \
+  %{buildroot}%{_userunitdir}/omarchy-agent-local-model-.service.d/10-omarchy.conf
 ln -sfn omarchy-migrate-notify.service %{buildroot}%{_userunitdir}/omarchy-update-user-notify.service
 
 install -d %{buildroot}%{_datadir}/omarchy/applications %{buildroot}%{_sysconfdir}/skel/.local/share/applications
@@ -366,13 +375,19 @@ ln -s ../bluetooth.service %{buildroot}%{_unitdir}/multi-user.target.wants/bluet
 # ---- omageeko-system (layer 08): Omarchy's files, at Tumbleweed's vendor paths
 install -Dm644 default/systemd/zram-generator.conf.d/90-omarchy.conf \
   %{buildroot}%{_prefix}/lib/systemd/zram-generator.conf.d/90-omarchy.conf
-for f in 99-omarchy-sysctl.conf 90-omarchy-file-watchers.conf; do
+for f in 99-omarchy-sysctl.conf 90-omarchy-file-watchers.conf 99-omarchy-desktop.conf 99-omarchy-nmi-watchdog.conf; do
   install -Dm644 etc/sysctl.d/$f %{buildroot}%{_sysctldir}/$f
 done
 install -Dm644 etc/systemd/oomd.conf.d/10-omarchy.conf %{buildroot}%{_prefix}/lib/systemd/oomd.conf.d/10-omarchy.conf
+install -Dm644 etc/systemd/journald.conf.d/10-omarchy.conf %{buildroot}%{_prefix}/lib/systemd/journald.conf.d/10-omarchy.conf
+install -Dm644 etc/systemd/logind.conf.d/30-lid-external-power.conf %{buildroot}%{_prefix}/lib/systemd/logind.conf.d/30-lid-external-power.conf
 install -Dm644 default/systemd/user/app.slice.d/10-oomd.conf %{buildroot}%{_userunitdir}/app.slice.d/10-oomd.conf
 install -Dm644 etc/tmpfiles.d/omarchy-zswap.conf %{buildroot}%{_tmpfilesdir}/omarchy-zswap.conf
+install -Dm644 etc/tmpfiles.d/omarchy-intel-hwp-boost.conf %{buildroot}%{_tmpfilesdir}/omarchy-intel-hwp-boost.conf
+install -Dm644 etc/tmpfiles.d/omarchy-power-profiles.conf %{buildroot}%{_tmpfilesdir}/omarchy-power-profiles.conf
+install -Dm644 etc/tmpfiles.d/omarchy-thp.conf %{buildroot}%{_tmpfilesdir}/omarchy-thp.conf
 install -Dm644 etc/udev/rules.d/60-omarchy-io-scheduler.rules %{buildroot}%{_udevrulesdir}/60-omarchy-io-scheduler.rules
+install -Dm644 etc/udev/rules.d/60-omarchy-nvme-tuning.rules %{buildroot}%{_udevrulesdir}/60-omarchy-nvme-tuning.rules
 install -Dm644 %{_sourcedir}/overlay/share/system/omageeko-mglru.conf %{buildroot}%{_tmpfilesdir}/omageeko-mglru.conf
 install -Dm644 %{_sourcedir}/overlay/share/system/scx-lavd.conf %{buildroot}%{_unitdir}/scx.service.d/10-omageeko-lavd.conf
 
@@ -445,6 +460,11 @@ done
 %{_datadir}/applications/mimeapps.list
 %{_datadir}/applications/chromium.desktop
 %{_userunitdir}/*.service
+%{_userunitdir}/app-models.slice
+%dir %{_userunitdir}/session.slice.d
+%{_userunitdir}/session.slice.d/10-omarchy.conf
+%dir %{_userunitdir}/omarchy-agent-local-model-.service.d
+%{_userunitdir}/omarchy-agent-local-model-.service.d/10-omarchy.conf
 %exclude %{_userunitdir}/omageeko-session-restore-*
 %{_datadir}/fonts/omarchy/
 %{_datadir}/fonts/omageeko/
@@ -467,7 +487,7 @@ done
 # Apply now instead of at the next boot. zram0 and the services are started by
 # layer 08 (enabling units is a layer decision, not a package side effect).
 %{_sbindir}/sysctl --system >/dev/null 2>&1 || :
-systemd-tmpfiles --create --boot omarchy-zswap.conf omageeko-mglru.conf >/dev/null 2>&1 || :
+systemd-tmpfiles --create --boot omarchy-zswap.conf omageeko-mglru.conf omarchy-intel-hwp-boost.conf omarchy-power-profiles.conf omarchy-thp.conf >/dev/null 2>&1 || :
 udevadm control --reload >/dev/null 2>&1 || :
 udevadm trigger --subsystem-match=block --action=change >/dev/null 2>&1 || :
 systemctl daemon-reload >/dev/null 2>&1 || :
@@ -478,13 +498,23 @@ systemctl try-restart systemd-oomd.service scx.service >/dev/null 2>&1 || :
 %{_prefix}/lib/systemd/zram-generator.conf.d/90-omarchy.conf
 %{_sysctldir}/99-omarchy-sysctl.conf
 %{_sysctldir}/90-omarchy-file-watchers.conf
+%{_sysctldir}/99-omarchy-desktop.conf
+%{_sysctldir}/99-omarchy-nmi-watchdog.conf
 %dir %{_prefix}/lib/systemd/oomd.conf.d
 %{_prefix}/lib/systemd/oomd.conf.d/10-omarchy.conf
+%dir %{_prefix}/lib/systemd/journald.conf.d
+%{_prefix}/lib/systemd/journald.conf.d/10-omarchy.conf
+%dir %{_prefix}/lib/systemd/logind.conf.d
+%{_prefix}/lib/systemd/logind.conf.d/30-lid-external-power.conf
 %dir %{_userunitdir}/app.slice.d
 %{_userunitdir}/app.slice.d/10-oomd.conf
 %{_tmpfilesdir}/omarchy-zswap.conf
 %{_tmpfilesdir}/omageeko-mglru.conf
+%{_tmpfilesdir}/omarchy-intel-hwp-boost.conf
+%{_tmpfilesdir}/omarchy-power-profiles.conf
+%{_tmpfilesdir}/omarchy-thp.conf
 %{_udevrulesdir}/60-omarchy-io-scheduler.rules
+%{_udevrulesdir}/60-omarchy-nvme-tuning.rules
 %dir %{_unitdir}/scx.service.d
 %{_unitdir}/scx.service.d/10-omageeko-lavd.conf
 

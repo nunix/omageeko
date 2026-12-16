@@ -47,7 +47,7 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 
 | Patch | Change |
 |---|---|
-| omarchy-migrate | wait on zypper (`/run/zypp.pid` holding a live PID) instead of the pacman db lock |
+| omarchy-migrate | wait on zypper (`/run/zypp.pid` holding a live PID) instead of the pacman db lock; on omageeko-micro the overlay replacement (`micro/overlay/bin/omarchy-migrate`) additionally honours migrations.tsv `skip`/`patched` decisions (marked done without running) |
 | omarchy-remove-launcher-entry | owner via `rpm -qf`, removal via `zypper remove --clean-deps` |
 | omarchy-update-restart | kernel ownership via `rpm -qf` |
 | omarchy-debug | package info from rpm |

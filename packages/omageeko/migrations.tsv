@@ -7,6 +7,7 @@
 1791554699.sh	skip	ARM CPPC power-profiles-daemon swap via pacman; TW's power-profiles-daemon is installed, so it would fire and fail
 1791621765.sh	skip	mkinitcpio/limine-mkinitcpio vconsole rebuild; omageeko builds the initrd with dracut
 1792965062.sh	skip	limine resume.conf + mkinitcpio resume hook only; omarchy-hibernation-setup is stubbed on omageeko
+1793179949.sh	patched	host profiles unset only the 4.6 default left/right gestures before the carousel ones (input.lua), keeping upstream up/down+4fg; this migration disables ALL defaults (omarchy_default_gestures=false), which makes those unsets fail on fresh load (Dec 16)
 1793667581.sh	skip	only sets up Superwhisper, which omageeko doesn't ship (packages.map: superwhisper-bin -> -)
 1793464570.sh	skip	mkinitcpio-specific; TW kernels are distro-built, no MODULES list to mark optional
 1793650506.sh	skip	Snapdragon-only hardware; no such package on TW
@@ -38,3 +39,10 @@
 1796247972.sh	skip	NVIDIA multi-kernel linux-omarchy only
 1796287624.sh	skip	linux-omarchy-only guard; xpadneo absent here
 1796300946.sh	skip	linux-omarchy-only guard; absent here
+1795441383.sh	patched	agents/CLI tools stay mise installs on omageeko-micro (no Arch package swap; host root is read-only so pkg-add would land in the twbox and the mise uninstall would strand host gh/agents); omarchy-settings already dropped the mise declarations
+1795441583.sh	patched	omarchy-shutdown-ramfs.timer is not shipped by omageeko-settings on micro (upstream Arch package installs it to /etc/systemd/system); no shutdown-ramfs pregen on micro
+1795692660.sh	patched	clock-resync units are deployed to ~/.config/systemd/user by layer 03; the migration gates on /usr/lib/systemd/user (Arch settings path). Timer enabled from the user unit
+1795790700.sh	patched	MemoryLow slice drop-ins (10-omarchy-memory.conf) are not shipped on micro; the oomd drop-in already arrives via omageeko-system (/usr/lib/systemd/oomd.conf.d/10-omarchy.conf)
+1796296710.sh	skip	omarchy-boot-secure is skip in the packages decisions (SUSE shim supersedes; pkgmap-sles skip) - pkg-add would exit 1
+1796379325.sh	skip	rocm-smi-lib is skip in the packages decisions (no ROCm tools via pkg-add on micro); btop GPU via ROCm unavailable here
+1795509904.sh	patched	gate checks /usr/lib/systemd/zram-generator.conf.d/90-omarchy.conf (read-only snapshot; updated lzo-rle/8GiB drop-in ships in tree default/ and in omageeko-system 4.6 for next snapshot). Applied via /etc/systemd/zram-generator.conf.d override + live sysctl vm.swappiness=1 vm.vfs_cache_pressure=100
