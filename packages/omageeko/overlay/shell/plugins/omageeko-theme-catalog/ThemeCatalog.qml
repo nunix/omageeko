@@ -181,7 +181,7 @@ Item {
 
   FileView {
     id: indexFile
-    path: root.cachePath + "/index.v4.json"
+    path: root.cachePath + "/index.v5.json"
     blockLoading: false
     watchChanges: true
     onFileChanged: reload()
@@ -806,6 +806,35 @@ Item {
               }
             }
 
+            // Looping backgrounds: a video in backgrounds/ or a loop paired
+            // with a still in backgrounds/loops/ (the Lumon layout).
+            Rectangle {
+              id: liveBadge
+              visible: !!item.theme && item.theme.live > 0
+              anchors.left: parent.left
+              anchors.top: parent.top
+              anchors.leftMargin: item.selected ? 16 : 10
+              anchors.topMargin: item.selected ? 14 : 10
+              width: liveBadgeText.implicitWidth + (item.selected ? 16 : 12)
+              height: item.selected ? 26 : 18
+              radius: height / 2
+              color: Util.alpha(root.dimColor, 0.88)
+              border.width: 1
+              border.color: Util.alpha(root.glassAccent, 0.8)
+              Behavior on height { NumberAnimation { duration: 120 } }
+
+              Text {
+                id: liveBadgeText
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: (item.theme && item.theme.live > 1 ? item.theme.live + " " : "") + "LIVE"
+                color: root.glassText
+                font.family: Style.font.family
+                font.pixelSize: item.selected ? 13 : 9
+                font.weight: Font.DemiBold
+              }
+            }
+
             MouseArea {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
@@ -1036,6 +1065,32 @@ Item {
                     PathLine { x: thumb.bottomRight; y: thumb.height }
                     PathLine { x: thumb.bottomLeft; y: thumb.height }
                     PathLine { x: thumb.topLeft; y: 0 }
+                  }
+                }
+
+                // This still has a matching live loop in backgrounds/loops/.
+                Rectangle {
+                  visible: thumb.ready && !!thumb.bg && thumb.bg.live === true
+                  anchors.right: parent.right
+                  anchors.bottom: parent.bottom
+                  anchors.rightMargin: 7
+                  anchors.bottomMargin: 7
+                  width: liveThumbText.implicitWidth + 10
+                  height: 16
+                  radius: height / 2
+                  color: Util.alpha(root.dimColor, 0.88)
+                  border.width: 1
+                  border.color: Util.alpha(root.glassAccent, 0.75)
+
+                  Text {
+                    id: liveThumbText
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: "LIVE"
+                    color: root.glassText
+                    font.family: Style.font.family
+                    font.pixelSize: 8
+                    font.weight: Font.DemiBold
                   }
                 }
               }

@@ -7,8 +7,10 @@
 # opens the omarchy.org community themes in the omageeko.theme-catalog shell
 # overlay: the site's screenshots, the number of apps each theme styles beyond
 # what Omarchy renders from colors.toml, its GitHub stars, how long ago its
-# default branch last got a commit, and thumbnails of the backgrounds it ships.
-# Picking one hands its repo to omarchy-theme-install.
+# default branch last got a commit, which themes ship live looping backgrounds
+# (a video in backgrounds/ or a still-paired loop in backgrounds/loops/), and
+# thumbnails of the backgrounds it ships. Picking one hands its repo to
+# omarchy-theme-install.
 #
 # The overlay reads the index below straight from disk and keeps it in memory,
 # so opening it costs one IPC call. A stale index is rebuilt behind the open
@@ -22,7 +24,7 @@
 # git blob id, so a background is fetched once until its file changes.
 
 CACHE_PATH="${XDG_CACHE_HOME:-$HOME/.cache}/omageeko/theme-catalog"
-INDEX_FILE="$CACHE_PATH/index.v4.json"
+INDEX_FILE="$CACHE_PATH/index.v5.json"
 PREVIEW_DIR="$CACHE_PATH/previews"
 THUMB_DIR="$CACHE_PATH/thumbs"
 LOCK_FILE="$CACHE_PATH/build.lock"
@@ -87,6 +89,11 @@ APP_MAP='^hyprland\.(conf|lua)$	Hyprland
 ^(spicetify|spotify)	Spotify'
 
 BG_PATTERN='\.(jpe?g|png|webp)$'
+# A theme is live when it ships a looping background: a video directly in
+# backgrounds/ (a looping wallpaper of its own) or a loop paired by stem with
+# one of its stills in backgrounds/loops/ (Lumon's 01-united-in-severance.mp4).
+# One-shot intros in backgrounds/intros/ do not make a theme live.
+VIDEO_PATTERN='\.(mp4|m4v|mov|webm|mkv|avi)$'
 
 # Records on stdin, one per theme: repo<TAB>root files (/-joined)<TAB>rest...
 # -> apps<TAB>app list<TAB>rest... An empty list stays a field ("-").
@@ -128,11 +135,11 @@ palette_colors() {
 }
 
 # One repo the GraphQL pass could not settle -> the record count_apps reads:
-# owner/name<TAB>files<TAB>root<TAB>backgrounds (path:oid, |-joined)<TAB>colors.
+# owner/name<TAB>files<TAB>root<TAB>backgrounds (path:oid, |-joined)<TAB>colors<TAB>live count<TAB>loop stems (|-joined, - when none).
 # The theme lives in the shallowest directory holding its palette.
 probe_clone() {
   local repo=$1 work=$2
-  local dir palette root files bgs colors
+  local dir palette root files bgs colors videos loops loop_count live loop_stems
 
   dir="$work/clone.${repo//\//_}"
   GIT_TERMINAL_PROMPT=0 timeout 120 git clone --quiet --depth 1 --filter=blob:none --no-checkout \
@@ -148,15 +155,27 @@ probe_clone() {
     files=$(git -C "$dir" ls-tree --name-only "HEAD:$root" | paste -sd /)
     bgs=$(git -C "$dir" ls-tree "HEAD:${root}backgrounds" 2>/dev/null |
       awk -F '\t' -v root="$root" -v pat="$BG_PATTERN" '{ split($1, m, " ") } m[2] == "blob" && tolower($2) ~ pat && $2 !~ /[|]/ { printf "%s%s%s:%s", (n++ ? "|" : ""), root "backgrounds/", $2, m[3] }')
+    # Direct video backgrounds count as live wallpapers; loops in backgrounds/loops/
+    # pair by stem with the theme's stills.
+    videos=$(git -C "$dir" ls-tree "HEAD:${root}backgrounds" 2>/dev/null |
+      awk -F '\t' -v pat="$VIDEO_PATTERN" '{ split($1, m, " ") } m[2] == "blob" && tolower($2) ~ pat && $2 !~ /[|]/ { n++ } END { print n + 0 }')
+    loops=$(git -C "$dir" ls-tree "HEAD:${root}backgrounds/loops" 2>/dev/null |
+      awk -F '\t' -v pat="$VIDEO_PATTERN" '{ split($1, m, " ") } m[2] == "blob" && tolower($2) ~ pat && $2 !~ /[|]/ { sub(/\.[^.]+$/, "", $2); printf "%s%s", (n++ ? "|" : ""), $2 }')
+    loop_count=0
+    if [[ -n $loops ]]; then
+      loop_count=$(awk -F '|' '{ print NF }' <<<"$loops")
+    fi
+    live=$((videos + loop_count))
+    loop_stems=${loops:--}
     # The palette file is the one blob fetched: the clone has no others.
     colors=$(git -C "$dir" show "HEAD:$palette" 2>/dev/null | palette_colors)
-    printf '%s\t%s\t%s\t%s\t%s\n' "$repo" "$files" "$root" "$bgs" "$colors"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$repo" "$files" "$root" "$bgs" "$colors" "$live" "$loop_stems"
   fi
   rm -rf "$dir"
 }
 
 # owner/name lines on stdin -> one JSON object per repo the API answered:
-# {repo, stars, updated, files, bgs, colors}. Nothing when gh is missing or logged out.
+# {repo, stars, updated, files, bgs, loops, live, colors}. Nothing when gh is missing or logged out.
 graphql_batch() {
   local query="{" i=0 repo owner name
 
@@ -167,6 +186,7 @@ graphql_batch() {
     query+=" defaultBranchRef { target { ... on Commit { committedDate } } }"
     query+=" root: object(expression: \"HEAD:\") { ... on Tree { entries { name } } }"
     query+=" bg: object(expression: \"HEAD:backgrounds\") { ... on Tree { entries { name type oid } } }"
+    query+=" loops: object(expression: \"HEAD:backgrounds/loops\") { ... on Tree { entries { name type } } }"
     query+=" palette: object(expression: \"HEAD:colors.toml\") { ... on Blob { text } }"
     query+=" legacy: object(expression: \"HEAD:alacritty.toml\") { ... on Blob { text } } }"
     printf '%s\n' "$repo" >>"$1.repos"
@@ -187,15 +207,19 @@ graphql_batch() {
 
   # Keyed by alias, not nameWithOwner: a renamed or moved repo answers with
   # its new name.
-  [[ -n $reply ]] && jq -c --rawfile repos "$1.repos" --arg pat "$BG_PATTERN" '
+  [[ -n $reply ]] && jq -c --rawfile repos "$1.repos" --arg pat "$BG_PATTERN" --arg vpat "$VIDEO_PATTERN" '
       def col($k): [match("(?m)^\\s*" + $k + "\\s*=[^#\\n]*(#[0-9A-Fa-f]{6})").captures[0].string][0] // "";
       ($repos | split("\n")) as $names |
       .data // {} | to_entries[] | select(.value != null) |
+      ([(.value.bg.entries // [])[] | select(.type == "blob" and (.name | ascii_downcase | test($vpat)))]) as $videos |
+      ([(.value.loops.entries // [])[] | select(.type == "blob" and (.name | ascii_downcase | test($vpat)))]) as $loops |
       { repo: $names[.key | ltrimstr("r") | tonumber],
         stars: .value.stargazerCount,
         updated: ((.value.defaultBranchRef.target.committedDate // .value.pushedAt // "") | .[0:10]),
         files: [(.value.root.entries // [])[].name],
         bgs: [(.value.bg.entries // [])[] | select(.type == "blob" and (.name | ascii_downcase | test($pat)) and (.name | test("[|]") | not)) | "backgrounds/\(.name):\(.oid)"],
+        loops: [$loops[].name | sub("\\.[^.]+$"; "")],
+        live: (($videos | length) + ($loops | length)),
         colors: ((.value.palette.text // .value.legacy.text // "") as $t | [($t | col("background")), ($t | col("foreground")), ($t | col("accent"))] | join(",")) }' <<<"$reply"
   rm -f "$1.repos"
 }
@@ -239,30 +263,31 @@ build_index() {
   if have_gh; then
     cut -f 1 "$work/cards.tsv" | split -l "$GH_BATCH" - "$work/batch."
     export -f graphql_batch
-    export BG_PATTERN
+    export BG_PATTERN VIDEO_PATTERN
     printf '%s\0' "$work"/batch.* |
       xargs -0 -P 6 -I {} bash -c 'graphql_batch "$1" <"$1" >"$1.jsonl"' _ {}
     cat "$work"/batch.*.jsonl >"$work/api.jsonl" 2>/dev/null
   fi
 
   jq -r 'select(.files | index("colors.toml") or index("alacritty.toml")) |
-      [.repo, (.files | join("/")), "", (.bgs | join("|")), .colors] | @tsv' "$work/api.jsonl" >"$work/trees.tsv"
+      [.repo, (.files | join("/")), "", (.bgs | join("|")), .colors, (.live // 0),
+       ((.loops // []) | if length > 0 then join("|") else "-" end)] | @tsv' "$work/api.jsonl" >"$work/trees.tsv"
   jq -r '"\(.repo)\t\(.stars)\t\(.updated)"' "$work/api.jsonl" >"$work/stats.tsv"
 
   awk -F '\t' 'NR == FNR { done[$1] = 1; next } !($1 in done) { print $1 }' \
     "$work/trees.tsv" "$work/cards.tsv" >"$work/clone.txt"
   if [[ -s $work/clone.txt ]]; then
     export -f probe_clone palette_colors
-    export BG_PATTERN
+    export BG_PATTERN VIDEO_PATTERN
     xargs -a "$work/clone.txt" -P 8 -I {} bash -c 'probe_clone "$1" "$2"' _ {} "$work" >>"$work/trees.tsv"
   fi
 
-  # cards: repo name preview · trees: repo files root bgs colors · stats: repo stars updated
+  # cards: repo name preview · trees: repo files root bgs colors live loop-stems · stats: repo stars updated
   count_apps <"$work/trees.tsv" >"$work/apps.tsv"
   awk -F '\t' 'BEGIN { OFS = "\t" }
       FILENAME == ARGV[1] { name[$1] = $3; preview[$1] = $2; next }
       FILENAME == ARGV[2] { stars[$1] = $2; updated[$1] = $3; next }
-      ($1 in name) { print $1, name[$1], $2, $3, $4, $5, stars[$1], updated[$1], $6 }' \
+      ($1 in name) { print $1, name[$1], $2, $3, $4, $5, stars[$1], updated[$1], $6, $7, $8 }' \
     "$work/cards.tsv" "$work/stats.tsv" "$work/apps.tsv" >"$work/rows.tsv"
 
   # A theme whose screenshot the site doesn't serve has nothing to show.
@@ -278,17 +303,22 @@ build_index() {
   sort -t $'\t' -k3,3nr -k7,7nr -k2,2f "$work/rows.tsv" |
     jq -R -s --arg previews "$PREVIEW_DIR" '
       [split("\n")[] | select(length > 0) | split("\t") |
+        (. as $row | (($row[10] // "-") | if . == "-" then [] else split("|") end)) as $loops |
         { repo: .[0], name: .[1], apps: (.[2] | tonumber), appList: (if .[3] == "-" then "" else .[3] end),
           root: .[4], slug: (.[0] | sub("/"; "_")),
-          bgs: [(.[5] // "") | split("|")[] | select(length > 41) | { path: .[0:-41], oid: .[-40:] }],
+          bgs: [(.[5] // "") | split("|")[] | select(length > 41) | . as $bg |
+            ($bg[0:-41]) as $path | ($bg[-40:]) as $oid |
+            { path: $path, oid: $oid,
+              live: (($path | split("/") | last | sub("\\.[^.]+$"; "")) as $stem | ($loops | index($stem)) != null) }],
           stars: ((.[6] // "") | tonumber? // null),
           updated: ((.[7] // "") | if test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") then . else null end),
-          colors: ((.[8] // "") | split(",") | { background: (.[0] // ""), foreground: (.[1] // ""), accent: (.[2] // "") }) }] |
-      { version: 4, built: now | floor, previews: $previews, themes: . }' >"$work/index.json" || return 1
+          colors: ((.[8] // "") | split(",") | { background: (.[0] // ""), foreground: (.[1] // ""), accent: (.[2] // "") }),
+          live: ((.[9] // "0") | tonumber? // 0) }] |
+      { version: 5, built: now | floor, previews: $previews, themes: . }' >"$work/index.json" || return 1
 
   mv -f "$work/index.json" "$INDEX_FILE"
-  # Left by the image-picker version of the catalog.
-  rm -rf "$CACHE_PATH/labels" "$CACHE_PATH"/index.v3.tsv
+  # Left by the image-picker version and the pre-live catalog.
+  rm -rf "$CACHE_PATH/labels" "$CACHE_PATH"/index.v3.tsv "$CACHE_PATH/index.v4.json"
 
   # Thumbnails of backgrounds no theme ships any more.
   jq -r '.themes[].bgs[].oid + ".jpg"' "$INDEX_FILE" | sort -u >"$work/keep.txt"
@@ -466,8 +496,8 @@ fi
 
 if [[ $list == true ]]; then
   {
-    printf 'APPS\tSTARS\tUPDATED\tBGS\tTHEME\tREPO\n'
-    jq -r '.themes[] | [.apps, (.stars // "-"), (.updated // "-"), (.bgs | length), .name, "https://github.com/" + .repo] | @tsv' "$INDEX_FILE"
+    printf 'APPS\tSTARS\tUPDATED\tBGS\tLIVE\tTHEME\tREPO\n'
+    jq -r '.themes[] | [.apps, (.stars // "-"), (.updated // "-"), (.bgs | length), (.live // 0), .name, "https://github.com/" + .repo] | @tsv' "$INDEX_FILE"
   } | column -t -s $'\t'
 elif [[ $refresh != true ]]; then
   # The overlay opens on whatever index there is and refreshes it itself.

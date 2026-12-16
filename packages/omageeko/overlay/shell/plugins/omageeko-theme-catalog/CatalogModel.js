@@ -29,12 +29,13 @@ function appsText(apps) {
   return apps === 1 ? "1 app" : apps + " apps"
 }
 
-// "Name · 12 apps · ★ 1.2k · ↻ 3w · installed" ("current" for the applied
-// one): also what the filter searches.
+// "Name · 12 apps · ★ 1.2k · ↻ 3w · 2 live · installed" ("current" for the
+// applied one): also what the filter searches.
 function label(theme, installed, current, now) {
   var parts = [String(theme.name || "").replace(/\//g, " "), appsText(theme.apps)]
   if (theme.stars !== null && theme.stars !== undefined) parts.push("★ " + shortCount(theme.stars))
   if (theme.updated) parts.push("↻ " + age(theme.updated, now))
+  if (theme.live > 0) parts.push(theme.live + " live")
   if (current) parts.push("current")
   else if (installed) parts.push("installed")
   return parts.join(" · ")
