@@ -25,6 +25,7 @@ Item {
   readonly property string home: Quickshell.env("HOME")
   readonly property string cachePath: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/omageeko/theme-catalog"
   readonly property string thumbDir: cachePath + "/thumbs"
+  readonly property string animDir: cachePath + "/anims"
   readonly property string previewDir: cachePath + "/previews"
   readonly property string catalogCommand: omarchyPath + "/bin/omarchy-theme-catalog"
 
@@ -33,7 +34,11 @@ Item {
   property bool inBackgrounds: false
   property int bgIndex: 0
   // Back in the themes row the strip returns to its start, where "+N" counts.
-  onInBackgroundsChanged: if (!inBackgrounds) bgIndex = 0
+  onInBackgroundsChanged: {
+    if (!inBackgrounds) bgIndex = 0
+    queueAnims()
+  }
+  onBgIndexChanged: if (inBackgrounds) queueAnims()
   property var themes: []
   // owner/name (lower case) -> the directory it is cloned into, from
   // omarchy-theme-catalog --installed.
@@ -52,6 +57,9 @@ Item {
   // oid -> true once its thumbnail is on disk. Reassigned to notify bindings.
   property var thumbsReady: ({})
   property bool thumbsScanned: false
+  // video blob oid -> true once its small animated preview is on disk.
+  property var animsReady: ({})
+  property bool animsScanned: false
   property bool building: false
   property bool buildFailed: false
   property bool revealed: false
@@ -104,6 +112,7 @@ Item {
     if (matching.length > 0 && matching.indexOf(selectedIndex) === -1) selectedIndex = matching[0]
     updateVisibleItems()
     queueThumbs()
+    queueAnims()
   }
   onSelectedIndexChanged: {
     notice = ""
@@ -111,6 +120,7 @@ Item {
     bgIndex = 0
     updateVisibleItems()
     queueThumbs()
+    queueAnims()
   }
   onOpenedChanged: {
     if (opened) {
@@ -168,6 +178,7 @@ Item {
     selectedIndex = index
     updateVisibleItems()
     queueThumbs()
+    queueAnims()
   }
 
   FileView {
@@ -181,7 +192,7 @@ Item {
 
   FileView {
     id: indexFile
-    path: root.cachePath + "/index.v5.json"
+    path: root.cachePath + "/index.v6.json"
     blockLoading: false
     watchChanges: true
     onFileChanged: reload()
@@ -218,7 +229,7 @@ Item {
 
   Process {
     id: thumbScanProc
-    command: ["find", root.thumbDir, "-maxdepth", "1", "-name", "*.jpg", "-size", "+0", "-printf", "%f\n"]
+    command: ["sh", "-c", "mkdir -p \"$1\"; find \"$1\" -maxdepth 1 -name '*.jpg' -size +0 -printf '%f\\n'", "sh", root.thumbDir]
     stdout: StdioCollector {
       onStreamFinished: {
         var set = {}
@@ -229,6 +240,22 @@ Item {
         root.thumbsReady = set
         root.thumbsScanned = true
         root.queueThumbs()
+      }
+    }
+  }
+
+  Process {
+    id: animScanProc
+    command: ["sh", "-c", "mkdir -p \"$1\"; find \"$1\" -maxdepth 1 -name '*.webp' -size +0 -printf '%f\\n'", "sh", root.animDir]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var set = {}
+        var names = String(text || "").split("\n")
+        for (var i = 0; i < names.length; i++) if (names[i]) set[names[i].replace(/\.webp$/, "")] = true
+        for (var oid in root.animsReady) set[oid] = true
+        root.animsReady = set
+        root.animsScanned = true
+        root.queueAnims()
       }
     }
   }
@@ -258,8 +285,11 @@ Item {
     var theme = themes[index]
     if (!theme || inFlight[theme.repo] || failedThemes[theme.repo]) return false
     var bgs = theme.bgs || []
-    for (var i = 0; i < thumbLimit(theme); i++)
-      if (!thumbsReady[bgs[i].oid]) return true
+    for (var i = 0; i < thumbLimit(theme); i++) {
+      var bg = bgs[i]
+      if (!bg || bg.video || thumbsReady[bg.oid]) continue
+      return true
+    }
     return false
   }
 
@@ -305,10 +335,12 @@ Item {
         var bgs = theme.bgs || []
         var wanted = []
         // Only what the strip shows; the rest come once the row is browsed.
+        // Video backgrounds get an animated preview instead of a still thumb.
         for (var i = 0; i < root.thumbLimit(theme); i++) {
-          if (root.thumbsReady[bgs[i].oid]) continue
-          args.push(bgs[i].path + ":" + bgs[i].oid)
-          wanted.push(bgs[i].oid)
+          var bg = bgs[i]
+          if (!bg || bg.video || root.thumbsReady[bg.oid]) continue
+          args.push(bg.path + ":" + bg.oid)
+          wanted.push(bg.oid)
         }
         oids = wanted
         repo = theme.repo
@@ -347,6 +379,111 @@ Item {
     }
   }
 
+  // ------------------------------------------------------- live previews
+
+  property var animQueue: []
+  property var animInFlight: ({})
+  property var failedAnims: ({})
+
+  function markAnimReady(oid) {
+    if (!/^[0-9a-f]{40}$/.test(oid) || animsReady[oid]) return
+    var next = {}
+    for (var k in animsReady) next[k] = true
+    next[oid] = true
+    animsReady = next
+  }
+
+  // Only the selected theme's live previews are made, on demand: the
+  // highlighted background in the row first, then the visible video thumbnails
+  // so the strip can show their first frame.
+  function buildAnimQueue() {
+    var out = []
+    var seen = {}
+    var theme = currentTheme
+    if (!theme) return out
+    function want(bg) {
+      if (!bg || !bg.live) return
+      var oid = Model.backgroundAnimOid(bg)
+      if (!oid || seen[oid] || animsReady[oid] || animInFlight[oid] || failedAnims[oid]) return
+      seen[oid] = true
+      out.push({ repo: theme.repo, path: bg.video ? bg.path : (bg.loop ? bg.loop.path : ""), oid: oid })
+    }
+    if (inBackgrounds && currentBgs[bgIndex]) want(currentBgs[bgIndex])
+    var bgs = currentBgs
+    for (var i = 0; i < Math.min(bgs.length, maxThumbs); i++)
+      if (bgs[i] && bgs[i].video) want(bgs[i])
+    return out
+  }
+
+  function queueAnims() {
+    if (opened && animsScanned) animQueueTimer.restart()
+  }
+
+  Timer {
+    id: animQueueTimer
+    interval: 80
+    onTriggered: {
+      root.animQueue = root.buildAnimQueue()
+      root.pumpAnims()
+    }
+  }
+
+  function pumpAnims() {
+    for (var w = 0; w < animWorkers.count; w++) {
+      var worker = animWorkers.itemAt(w)
+      if (!worker || worker.running) continue
+      while (animQueue.length > 0) {
+        var item = animQueue.shift()
+        if (!item || root.animsReady[item.oid] || root.animInFlight[item.oid] || root.failedAnims[item.oid]) continue
+        worker.fetch(item)
+        break
+      }
+    }
+  }
+
+  Repeater {
+    id: animWorkers
+    model: 2
+
+    delegate: Item {
+      id: animWorker
+      readonly property bool running: proc.running
+      property var item: null
+
+      function fetch(next) {
+        item = next
+        var flight = {}
+        for (var k in root.animInFlight) flight[k] = true
+        flight[next.oid] = true
+        root.animInFlight = flight
+        proc.command = [root.catalogCommand, "--anim", next.repo, next.path + ":" + next.oid]
+        proc.running = true
+      }
+
+      Process {
+        id: proc
+        stdout: SplitParser {
+          onRead: function(line) { root.markAnimReady(String(line).trim()) }
+        }
+        onExited: function(exitCode) {
+          var current = animWorker.item
+          var flight = {}
+          for (var k in root.animInFlight) if (!current || k !== current.oid) flight[k] = true
+          root.animInFlight = flight
+          // Don't retry a preview ffmpeg could not make until the next open.
+          if (current && !root.animsReady[current.oid]) {
+            var failed = {}
+            for (var f in root.failedAnims) failed[f] = true
+            failed[current.oid] = true
+            root.failedAnims = failed
+          }
+          animWorker.item = null
+          root.pumpAnims()
+        }
+      }
+    }
+  }
+
   function indexOfRepo(repo) {
     for (var i = 0; i < themes.length; i++) if (themes[i].repo === repo) return i
     return -1
@@ -371,6 +508,7 @@ Item {
     if (inBackgrounds || currentBgs.length === 0) return
     inBackgrounds = true
     queueThumbs()
+    queueAnims()
   }
 
   function selectBackground(direction) {
@@ -441,10 +579,12 @@ Item {
   function open(payload) {
     filterText = ""
     failedThemes = ({})
+    failedAnims = ({})
     opened = true
     revealTimer.restart()
     installedProc.running = true
     thumbScanProc.running = true
+    animScanProc.running = true
     if (!buildProc.running) {
       building = themes.length === 0
       buildFailed = false
@@ -949,8 +1089,12 @@ Item {
                 id: thumb
                 readonly property int index: slot.index
                 readonly property var bg: strip.bgs[index]
-                readonly property bool ready: !!bg && root.thumbsReady[bg.oid] === true
+                readonly property bool isVideo: !!bg && bg.video === true
+                readonly property bool ready: !!bg && (isVideo ? root.animsReady[bg.oid] === true : root.thumbsReady[bg.oid] === true)
+                readonly property string animOid: bg ? Model.backgroundAnimOid(bg) : ""
+                readonly property bool animReady: animOid !== "" && root.animsReady[animOid] === true
                 readonly property bool current: root.inBackgrounds && index === root.bgIndex
+                readonly property bool animating: root.opened && root.inBackgrounds && current
                 anchors.centerIn: parent
                 width: root.thumbWidth
                 height: root.thumbHeight
@@ -1020,7 +1164,8 @@ Item {
 
                   Image {
                     anchors.fill: parent
-                    source: thumb.ready && root.holdPreviews ? Util.fileUrl(root.thumbDir + "/" + thumb.bg.oid + ".jpg") : ""
+                    visible: !thumb.isVideo
+                    source: thumb.ready && root.holdPreviews && !thumb.isVideo ? Util.fileUrl(root.thumbDir + "/" + thumb.bg.oid + ".jpg") : ""
                     sourceSize.width: Math.ceil(root.thumbWidth * Screen.devicePixelRatio)
                     sourceSize.height: Math.ceil(root.thumbHeight * Screen.devicePixelRatio)
                     fillMode: Image.PreserveAspectCrop
@@ -1028,6 +1173,23 @@ Item {
                     smooth: true
                     opacity: status === Image.Ready ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 90 } }
+                  }
+
+                  // Looping backgrounds: a still's paired loop plays over the
+                  // still when the row selects it; a direct video shows its
+                  // first frame as the thumbnail and plays when selected.
+                  AnimatedImage {
+                    anchors.fill: parent
+                    readonly property bool visibleAnim: thumb.animReady && (thumb.isVideo || thumb.animating)
+                    source: visibleAnim && root.holdPreviews ? Util.fileUrl(root.animDir + "/" + thumb.animOid + ".webp") : ""
+                    visible: visibleAnim
+                    playing: thumb.animating
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    smooth: true
+                    opacity: status === Image.Ready ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 100 } }
                   }
 
                   Rectangle {
@@ -1068,9 +1230,9 @@ Item {
                   }
                 }
 
-                // This still has a matching live loop in backgrounds/loops/.
+                // A live background: a still's matching loop, or a direct video.
                 Rectangle {
-                  visible: thumb.ready && !!thumb.bg && thumb.bg.live === true
+                  visible: !!thumb.bg && thumb.bg.live === true
                   anchors.right: parent.right
                   anchors.bottom: parent.bottom
                   anchors.rightMargin: 7

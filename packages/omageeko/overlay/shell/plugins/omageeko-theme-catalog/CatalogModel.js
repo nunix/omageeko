@@ -13,6 +13,14 @@ function shortCount(n) {
   return String(n)
 }
 
+// The git blob id of the small animated preview for a live background:
+// the loop paired with a still, or the direct video background itself.
+function backgroundAnimOid(bg) {
+  if (!bg || !bg.live) return ""
+  if (bg.video) return String(bg.oid || "")
+  return bg.loop ? String(bg.loop.oid || "") : ""
+}
+
 // YYYY-MM-DD -> 3d, 5w, 4mo, 2y
 function age(date, now) {
   var then = Date.parse(date + "T00:00:00Z")
