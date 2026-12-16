@@ -46,3 +46,5 @@
 1796296710.sh	skip	omarchy-boot-secure is skip in the packages decisions (SUSE shim supersedes; pkgmap-sles skip) - pkg-add would exit 1
 1796379325.sh	skip	rocm-smi-lib is skip in the packages decisions (no ROCm tools via pkg-add on micro); btop GPU via ROCm unavailable here
 1795509904.sh	patched	gate checks /usr/lib/systemd/zram-generator.conf.d/90-omarchy.conf (read-only snapshot; updated lzo-rle/8GiB drop-in ships in tree default/ and in omageeko-system 4.6 for next snapshot). Applied via /etc/systemd/zram-generator.conf.d override + live sysctl vm.swappiness=1 vm.vfs_cache_pressure=100
+1793809102.sh	skip	Snapdragon Wi-Fi board data only; ath12k-board-fallback is skip in pkgmap and the script errors on non-Arch
+1794417300.sh	skip	HP OmniBook X 14 (Snapdragon) Wi-Fi board data only; ath12k-board-fallback is skip in pkgmap and the script errors on non-Arch
