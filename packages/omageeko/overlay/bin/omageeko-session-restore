@@ -34,7 +34,7 @@ LOG = STATE_DIR / "session-restore.log"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "omageeko"
 CONF = CONFIG_DIR / "session.conf"
 EXCLUDE = CONFIG_DIR / "session-exclude"
-BLOCKS = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "omarchy/monitor-workspaces"
+BLOCKS = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "omarchy/monitors/workspaces"
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "omageeko-session-restore"
 SLOTS = 10
 VERSION = 1
@@ -558,7 +558,7 @@ class Restorer:
             return
         connector = self.owner.get((target - 1) // SLOTS)
         for ws in hyprctl_json("workspaces") or []:
-            if ws["id"] == target:
+            if ws.get("id") == target:
                 if connector and ws["monitor"] != connector:
                     dispatch(f'hl.dsp.workspace.move({{ workspace = {lua(target)}, monitor = {lua(connector)} }})')
                 self.homed.add(target)

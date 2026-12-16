@@ -29,7 +29,7 @@ monitor=$(jq -r '.monitor' <<<"$active_json")
 
 # The monitor's block, from the file Hyprland keeps them in; until it exists,
 # the block of the workspace it shows
-state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitor-workspaces
+state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/workspaces
 block=$(awk -F '\t' -v monitor="$monitor" '$2 == monitor { print $1; exit }' "$state" 2>/dev/null)
 if [[ -z $block ]]; then
   ((active >= 1)) || exit 0

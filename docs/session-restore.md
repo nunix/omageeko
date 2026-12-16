@@ -54,7 +54,7 @@ What this means for the design:
   `#2` suffix from `monitor-workspaces.lua` as stable on its own.
 - **Workspaces are saved as (monitor identity, slot 1-10), and also as the raw
   id.** Blocks belong to the physical monitor (in
-  `~/.local/state/omarchy/monitor-workspaces`), so on the same desk the raw id
+  `~/.local/state/omarchy/monitors/workspaces`), so on the same desk the raw id
   is enough. On a different desk, the slot is what carries over.
 - **Every Brave window runs in a single process (pid 7224)**: normal browser
   windows and webapps alike. The pid and `/proc/<pid>/cmdline` can't tell them
