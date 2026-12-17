@@ -1,0 +1,15 @@
+--- a/bin/omarchy-theme-install
++++ b/bin/omarchy-theme-install
+@@ -58,6 +58,12 @@
+   exit 1
+ fi
+ 
++# omageeko: convert looping backgrounds to one-shot intros in the installed
++# theme once, before staging the first copy, so later switches stay fast.
++if [[ -d $THEME_PATH/backgrounds ]]; then
++  omarchy-theme-bg-introify "$THEME_PATH/backgrounds" >/dev/null 2>&1 || true
++fi
++
+ # Apply the new theme with omarchy-theme-set, which stages only the files an
+ # extra theme is allowed to contribute and names anything it dropped.
+ omarchy-theme-set "$THEME_NAME"

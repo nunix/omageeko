@@ -1,0 +1,88 @@
+#!/bin/bash
+
+# omageeko: turn a theme's looping backgrounds into one-shot intros.
+# Usage: omarchy-theme-bg-introify <theme>/backgrounds
+#
+# A loop in backgrounds/loops/<stem>.<ext> moves into backgrounds/intros/ when
+# its matching still exists (the stills stay in backgrounds/). A video directly
+# in backgrounds/ gets its last frame as a matching still and moves into
+# backgrounds/intros/ too. Omarchy then plays it once on selection before the
+# still, instead of rendering it continuously.
+
+set -u
+
+dir=${1:-}
+[[ -n $dir && -d $dir ]] || exit 0
+
+video_exts=(mp4 m4v mov webm mkv avi)
+
+is_video_ext() {
+  local ext=${1,,}
+  local known
+  for known in "${video_exts[@]}"; do
+    [[ $ext == "$known" ]] && return 0
+  done
+  return 1
+}
+
+has_still() {
+  local stem=$1 ext
+  for ext in jpg jpeg png webp bmp; do
+    [[ -f $dir/$stem.$ext ]] && return 0
+  done
+  return 1
+}
+
+has_intro() {
+  local stem=$1 ext
+  for ext in "${video_exts[@]}"; do
+    [[ -f $dir/intros/$stem.$ext ]] && return 0
+  done
+  return 1
+}
+
+make_still() {
+  local video=$1 still=$2
+  ffmpeg -y -v error -sseof -0.1 -i "$video" -frames:v 1 -q:v 2 "$still" >/dev/null 2>&1 &&
+    [[ -s $still ]] && return 0
+  rm -f "$still"
+  ffmpeg -y -v error -ss 0 -i "$video" -frames:v 1 -q:v 2 "$still" >/dev/null 2>&1 &&
+    [[ -s $still ]]
+}
+
+convert_one() {
+  local video=$1 stem=$2 ext=${3,,}
+
+  has_still "$stem" || make_still "$video" "$dir/$stem.jpg" || true
+  mkdir -p "$dir/intros"
+  if has_intro "$stem"; then
+    rm -f "$video"
+  else
+    mv -f "$video" "$dir/intros/$stem.$ext"
+  fi
+}
+
+# Looped stills become the intro for their matching still.
+if [[ -d $dir/loops ]]; then
+  for video in "$dir/loops"/*; do
+    [[ -f $video ]] || continue
+    base=${video##*/}
+    ext=${base##*.}
+    stem=${base%.*}
+    is_video_ext "$ext" || continue
+    convert_one "$video" "$stem" "$ext"
+  done
+  rmdir "$dir/loops" 2>/dev/null || true
+fi
+
+# A direct video background becomes an intro paired with a still.
+for video in "$dir"/*; do
+  [[ -f $video ]] || continue
+  base=${video##*/}
+  ext=${base##*.}
+  stem=${base%.*}
+  is_video_ext "$ext" || continue
+  convert_one "$video" "$stem" "$ext"
+done
+
+exit 0

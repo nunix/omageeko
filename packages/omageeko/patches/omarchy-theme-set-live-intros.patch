@@ -1,0 +1,14 @@
+--- a/bin/omarchy-theme-set
++++ b/bin/omarchy-theme-set
+@@ -435,6 +435,11 @@
+   cp -r "$USER_THEMES_PATH/$THEME_NAME/"* "$NEXT_THEME_PATH/" 2>/dev/null
+ fi
+ 
++# omageeko: turn looping backgrounds (loops/ and direct videos) into one-shot
++# intros in this staged copy, so every theme (stock, installed, new) plays a
++# live background once and then stays on its still.
++omarchy-theme-bg-introify "$NEXT_THEME_PATH/backgrounds" >/dev/null 2>&1 || true
++
+ # Generate colors.toml from alacritty.toml if theme is missing colors.toml
+ if [[ ! -f $NEXT_THEME_PATH/colors.toml && -f $NEXT_THEME_PATH/alacritty.toml ]]; then
+   omarchy-theme-colors-from-alacritty "$NEXT_THEME_PATH"
