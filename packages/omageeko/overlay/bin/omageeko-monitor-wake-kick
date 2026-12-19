@@ -27,17 +27,39 @@ matching_monitors() {
     | .name'
 }
 
+dpms_on() {
+  hyprctl monitors -j 2>/dev/null | jq -e --arg name "$1" \
+    'any(.[]; .name == $name and .dpmsStatus == true)' >/dev/null
+}
+
 kick() {
-  local monitors=() m
+  local monitors=() m missing=() attempt cycle
   mapfile -t monitors < <(matching_monitors)
   (( ${#monitors[@]} )) || return 0
   echo "Waking: ${monitors[*]}"
-  for m in "${monitors[@]}"; do
-    hyprctl dispatch "hl.dsp.dpms({ action = \"disable\", monitor = \"$m\" })" >/dev/null
-  done
-  sleep 1
-  for m in "${monitors[@]}"; do
-    hyprctl dispatch "hl.dsp.dpms({ action = \"enable\", monitor = \"$m\" })" >/dev/null
+  for cycle in 1 2; do
+    for m in "${monitors[@]}"; do
+      hyprctl dispatch "hl.dsp.dpms({ action = \"disable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
+    done
+    # A picture-by-picture half can ignore power-on sent too soon after power-off.
+    sleep 2
+    for m in "${monitors[@]}"; do
+      hyprctl dispatch "hl.dsp.dpms({ action = \"enable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
+    done
+    # An enable dispatch can be lost while Hyprland is still scanning connectors;
+    # verify the output actually came back and retry instead of leaving it dark.
+    for attempt in 1 2 3; do
+      sleep 1
+      missing=()
+      for m in "${monitors[@]}"; do
+        dpms_on "$m" || missing+=("$m")
+      done
+      (( ${#missing[@]} )) || return 0
+      echo "DPMS still off after wake attempt $attempt: ${missing[*]}"
+      for m in "${missing[@]}"; do
+        hyprctl dispatch "hl.dsp.dpms({ action = \"enable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
+      done
+    done
   done
 }
 
