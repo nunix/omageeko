@@ -376,3 +376,21 @@ qmk-hid                -  -                                # skip: Framework 16 
 rocm-smi-lib           -  -                                # skip: no AMD GPU
 systemd-stub-omarchy   -  -                                # skip: aarch64-Qualcomm UKI stub only
 ladybird-bin           -  -                                # skip: optional browser, no TW package (zypper search empty 2026-12-16)
+
+# --- 4.6.3 bump additions (2026-12-29)
+asus-proart-p16-audio  -  -                                # skip: other-hardware (ASUS ProArt P16, NVIDIA N1x)
+asus-zenbook-a14-ux3407na-support -  -                     # skip: other-hardware (ASUS Zenbook A14)
+hp-omnibook-3-16-ct0-audio -  -                            # skip: other-hardware (HP OmniBook 3)
+hp-omnibook-ultra-14-support -  -                          # skip: other-hardware (HP OmniBook Ultra 14)
+microsoft-surface-pro-12th-edition-support -  -            # skip: other-hardware (Surface Pro 12th gen)
+fwupd-efi-omarchy-signed -  -                              # not applicable: Omarchy-signed fwupd EFI binaries (Arch SecureBoot flow); TW ships fwupd-efi
+linux-omarchy-dtbs     -  -                                # not applicable: Arch kernel device-tree blobs
+omarchy-keyring        -  -                                # not applicable: Arch/Omarchy repo signing keyring; TW uses zypper keys
+vulkan-panfrost        -  -                                # not applicable: ARM Mali Panfrost Vulkan driver (no TW package on x86_64)
+a                      -  -                                # skip: package-list parser artifact (prose)
+is                     -  -                                # skip: package-list parser artifact (prose)
+the                    -  -                                # skip: package-list parser artifact (prose)
+package                -  -                                # skip: package-list parser artifact (prose)
+when                   -  -                                # skip: package-list parser artifact (prose)
+no-op                  -  -                                # skip: package-list parser artifact (prose)
+there.                 -  -                                # skip: package-list parser artifact (prose)

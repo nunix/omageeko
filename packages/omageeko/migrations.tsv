@@ -48,3 +48,7 @@
 1795509904.sh	patched	gate checks /usr/lib/systemd/zram-generator.conf.d/90-omarchy.conf (read-only snapshot; updated lzo-rle/8GiB drop-in ships in tree default/ and in omageeko-system 4.6 for next snapshot). Applied via /etc/systemd/zram-generator.conf.d override + live sysctl vm.swappiness=1 vm.vfs_cache_pressure=100
 1793809102.sh	skip	Snapdragon Wi-Fi board data only; ath12k-board-fallback is skip in pkgmap and the script errors on non-Arch
 1794417300.sh	skip	HP OmniBook X 14 (Snapdragon) Wi-Fi board data only; ath12k-board-fallback is skip in pkgmap and the script errors on non-Arch
+1792977340.sh	skip	ASUS ProArt P16 (H7607BA, NVIDIA N1x) only, behind omarchy-hw-aarch64-n1x guard; no such hardware
+1795943076.sh	skip	pacman signing keyrings only; TW repo keys are zypper's and the omarchy-update-keyring port refreshes them
+1796559010.sh	skip	limine boot cmdline + mkinitcpio rebuild only; TW boots via systemd-boot + sdbootutil/dracut
+1797109732.sh	skip	gated on /etc/mkinitcpio.conf.d/omarchy_resume.conf, absent on TW; hibernation swap/resume is the layer-08 stub

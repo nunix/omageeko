@@ -4,6 +4,11 @@
 # omarchy:args=<stable|rc|edge|dev>
 # omageeko: Tumbleweed port: channels don't apply; omageeko follows the upstream commit pinned in its upstream.lock
 
+(( $# == 1 )) || {
+  echo "Usage: omarchy-channel-set [stable|rc|edge|dev]" >&2
+  exit 1
+}
+
 case "${1:-}" in
   stable)
     echo "omageeko already follows its pinned upstream release."

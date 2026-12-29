@@ -1,8 +1,8 @@
 repo=https://github.com/omacom/omarchy
 branch=quattro
 track=stable
-commit=1b37ae97a9c2f52ed8ad156182f6b6505175d10e
-commit_date=2026-12-04T18:00:30+01:00
-release=v4.6.0
+commit=470ba00c2fc246eaa5903863d9a81c48225687e1
+commit_date=2026-12-23T20:47:43-08:00
+release=v4.6.3
 pkgs_repo=https://github.com/omacom/omarchy-pkgs
-pkgs_commit=be58b845b6a2a60462f5e010331dc34a7967e049
+pkgs_commit=9c3c2ee9f6c74ed8fa259235a7351867027427c4

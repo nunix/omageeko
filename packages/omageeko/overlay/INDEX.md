@@ -17,18 +17,18 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 | omarchy-update-pacman | `zypper` in a PID 1 scope (args are zypper args); passes `DISABLE_SNAPPER_ZYPP_PLUGIN` through sudo |
 | omarchy-update-system-pkgs | `zypper refresh` + `zypper dup` (restricted with `--from` to `OMAGEEKO_DUP_FROM` when omageeko-update passes the Tumbleweed repos); file conflicts only with orphaned packages (renamed library packages, e.g. libhiredis1_3_0 → 1_5_0) retry with `--replacefiles`, then each orphan is removed if a dry run removes nothing else; interactive retry on solver questions |
 | omarchy-update-system-pkgs-when-conflicted | re-runs update-system-pkgs |
-| omarchy-update-pkg-prune | `zypper clean` (packages only) |
+| omarchy-update-pkg-prune | `zypper clean` (packages only); rejects arguments (upstream 4.6.3 usage check) |
 | omarchy-update-keyring | `zypper refresh` (repo keys are zypper's) |
 | omarchy-update-pacman-guard | no-op (no pacman hooks) |
 | omarchy-update-orphan-pkgs | zypper `--unneeded` set; reports only under `-y`, removal always asks (patterns can make packages look unneeded) |
 | omarchy-update-aur-pkgs | `flatpak update` + `omageeko-box update` |
 | omarchy-update-analyze-logs | warns on dracut/sdbootutil errors |
-| omarchy-update-available | newer TW snapshot (`media.1/products`, last field: the file reads `/ openSUSE <date>-<n>`) + newer omageeko-local RPMs; feeds the bar's update widget |
+| omarchy-update-available | newer TW snapshot (`media.1/products`, last field: the file reads `/ openSUSE <date>-<n>`) + newer omageeko-local RPMs; feeds the bar's update widget; a failed dev-checkout fetch exits 2 instead of reporting up-to-date (upstream 4.6.3) |
 | omarchy-version | omageeko RPM version-release |
 | omarchy-version-pkgs | newest rpm install time |
 | omarchy-version-channel | `tumbleweed / omageeko` |
 | omarchy-channel-current | `stable` (pinned upstream) or `dev` (linked checkout) |
-| omarchy-channel-set | explains omageeko follows `upstream.lock` |
+| omarchy-channel-set | explains omageeko follows `upstream.lock`; rejects != 1 argument (upstream 4.6.3) |
 | omarchy-install-and-launch | Flathub-resolved packages launch with `flatpak run <id>`; installs via omarchy-pkg-add-curated like upstream 4.6 |
 | omarchy-pkg-flatpak-remove (new, from omaweed) | fzf picker removing system/user Flatpak apps (Remove › Flatpak) |
 | omarchy-pkg-opi-install (new, from omaweed) | opi search over OBS/Packman (Install › OPI) |
@@ -42,7 +42,7 @@ Every upstream file omageeko changes, replaces, stubs or deliberately leaves out
 | omarchy-hyprland-window-equalize-splits (new) | reset the workspace's dwindle splits to even halves, recursively, from window geometry (Hyprland 0.56 `splitratio` only takes a delta); bound to Super+\\ in the host bindings |
 | omarchy-snapshot | create: snapper (all configs), no inline `cleanup` (left to snapper-cleanup.timer; inline it waited on btrfs quotas). restore: guides through the systemd-boot snapshot entry, then `snapper rollback` |
 | omageeko-session-restore (new, omageeko-session) | session restore (`docs/session-restore.md`): `save` records app windows (class, launcher, workspace, monitor identity + connector) to `~/.local/state/omageeko/session.json`; `restore` relaunches and moves each new window onto its workspace via Hyprland's event socket: own workspace when the monitor fingerprint matches, else the same number on the main monitor. Browser windows come back through the browser's own session restore and are matched by title; Chromium `--app` web apps are matched to their `omarchy-launch-webapp` launcher by class. Terminals and `org.omarchy.*` windows are skipped |
-| omarchy-restart-terminal, omarchy-restart-opencode | `pkill -x` instead of `killall`: psmisc is not installed on MicroOS (and not guaranteed on Tumbleweed), so upstream's reload signal exited 127 and every theme switch logged "Theme retint failed" in `theme-set.log`. The `pgrep -x` guard is kept, so absence stays a success. `omarchy-restart-opencode` additionally only signals processes whose SigCgt catches SIGUSR2 (bit 0x800): headless `opencode run`/`serve` have no handler and died on every theme switch, and a TUI handler aborts its in-flight reply. Theme-set no longer calls it at all (`omarchy-theme-set-skip-opencode-restart.patch`; upstream omacom/omarchy#8004, open and not in 4.6's quattro as of 2026-12-15). Manual `omarchy restart opencode` still reloads TUIs deliberately |
+| omarchy-restart-terminal, omarchy-restart-opencode | `pkill -x` instead of `killall`: psmisc is not installed on MicroOS (and not guaranteed on Tumbleweed), so upstream's reload signal exited 127 and every theme switch logged "Theme retint failed" in `theme-set.log`. The `pgrep -x` guard is kept, so absence stays a success. `omarchy-restart-opencode` additionally only signals processes whose SigCgt catches SIGUSR2 (bit 0x800): headless `opencode run`/`serve` have no handler and died on every theme switch, and a TUI handler aborts its in-flight reply. Theme-set no longer calls it at all (`omarchy-theme-set-skip-opencode-restart.patch`; upstream omacom/omarchy#8004, open and not in 4.6's quattro as of 2026-12-15). Manual `omarchy restart opencode` still reloads TUIs deliberately. The Ghostty reload uses `pkill --require-handler` (upstream 4.6.3) so Ghostty's SSH helper, which shares the comm name, is not signalled |
 
 ## Patches (`patches/`, applied with `--fuzz=0`)
 
@@ -128,7 +128,9 @@ Enabled on first use by `omarchy-pkg-add` for `@repo:<alias>:<rpm>` map targets:
 
 Not applicable: refresh-limine, refresh-pacman, upgrade-to-quattro, provision-owner, provision-hardware, dev-pkg-test, reinstall-pkgs, kernel (Limine default-kernel switcher for linux-omarchy; the stub lists no kernels, so Update › Kernel stays hidden), apply-pacman.
 
-Ported in later layers: system-factory-reset (06), plymouth-set (06; ships as an `overlay/bin/` stub since 4.6 deleted the upstream command — the `stubs.tsv` generator requires an existing upstream target), hibernation-* (07), setup/remove-security-sshd (07), install-gaming-steam/retroarch (08), install/remove-service-sunshine (06).
+Ported in later layers: system-factory-reset (06), hibernation-* (07), setup/remove-security-sshd (07), install-gaming-steam/retroarch (08), install/remove-service-sunshine (06).
+
+`omarchy-plymouth-set`: upstream 4.6.3 re-added the command as a deprecated no-op stub (theme switches apply splash colors from `colors.toml`); the omageeko overlay stub was dropped in favour of upstream's.
 
 ## Upstream files not shipped
 

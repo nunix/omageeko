@@ -4,6 +4,11 @@
 # omarchy:requires-sudo=true
 # omageeko: Tumbleweed port: cleans zypper's package cache (repository metadata is kept)
 
+(( $# == 0 )) || {
+  echo "Usage: omarchy-update-pkg-prune" >&2
+  exit 2
+}
+
 echo -e "\e[32m\nPrune package cache\e[0m"
 sudo zypper --quiet clean || echo -e "\e[33mCould not prune the package cache.\e[0m" >&2
 echo

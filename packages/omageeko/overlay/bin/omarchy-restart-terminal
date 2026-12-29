@@ -5,6 +5,8 @@
 # on Tumbleweed); pkill -x matches the exact comm name the same way. The
 # pgrep guard keeps exit status success when the process is absent, which
 # theme-set's retint batch relies on (a 127 here logged a retint failure).
+# --require-handler (upstream 4.6.3): Ghostty's SSH helper shares the comm
+# name but has no reload handler; only the GUI must be signalled.
 
 if [[ -f ~/.config/alacritty/alacritty.toml ]]; then
   touch ~/.config/alacritty/alacritty.toml
@@ -15,5 +17,5 @@ if pgrep -x kitty >/dev/null; then
 fi
 
 if pgrep -x ghostty >/dev/null; then
-  pkill -x -SIGUSR2 ghostty
+  pkill -SIGUSR2 --require-handler -x ghostty
 fi
