@@ -56,3 +56,7 @@ o.bind("SUPER + SHIFT + K", "Restart shell", "omarchy-restart-shell")
 -- omageeko (21K6S0A00C): clipboard history (Omarchy's themed clipboard panel,
 -- also on Super+Ctrl+V and the bar's clipboard icon): pick an entry to paste it
 o.bind("SUPER + SHIFT + V", "Clipboard manager", { panel = "omarchy.clipboard" })
+
+-- omageeko (21K6S0A00C): Hermes agent on Super+Shift+H (was unbound), via
+-- omarchy-agent, with its own app-id for the dock.
+o.bind("SUPER + SHIFT + H", "Hermes", "omarchy-agent --agent hermes --app-id=org.omarchy.hermes")
